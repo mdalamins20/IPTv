@@ -36,6 +36,7 @@ jobs:
           if [[ -n $(git status --porcelain public/playlists/) ]]; then
             git add public/playlists/
             git commit -m "Auto-removed dead channels"
+            git pull --rebase origin main
             git push
             echo "Changes pushed to repository."
           else
