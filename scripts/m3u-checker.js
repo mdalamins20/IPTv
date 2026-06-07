@@ -1,7 +1,7 @@
-const fs = require('fs');
-const path = require('path');
+import fs from 'fs';
+import path from 'path';
 
-const PLAYLISTS_DIR = path.join(__dirname, '../public/playlists');
+const PLAYLISTS_DIR = path.join(process.cwd(), 'public', 'playlists');
 
 // Function to safely check if an M3U stream URL is alive
 async function checkUrl(url, timeoutMs = 8000) {
