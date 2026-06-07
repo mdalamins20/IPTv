@@ -1,0 +1,39 @@
+name: M3U Automated Checker
+
+on:
+  schedule:
+    # Runs at 00:00 and 12:00 UTC every day
+    - cron: '0 0,12 * * *'
+  workflow_dispatch:
+    # Allows you to manually trigger the checker from GitHub Actions UI
+
+jobs:
+  check-playlists:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v3
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v3
+        with:
+          node-version: '20'
+
+      - name: Run M3U Checker Script
+        run: node scripts/m3u-checker.js
+
+      - name: Commit and Push Changes
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "GitHub Action Bot"
+          
+          # Only commit if there are changes
+          if [[ -n $(git status --porcelain public/playlists/) ]]; then
+            git add public/playlists/
+            git commit -m "Auto-removed dead channels"
+            git push
+            echo "Changes pushed to repository."
+          else
+            echo "No dead channels found. Everything is clean!"
+          fi
