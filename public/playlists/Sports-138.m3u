@@ -27,8 +27,6 @@ http://bl.video.matchtv.ru/media/playlist/free_d46d0cf1712c0542ec7fd4f0808f600a_
 http://cdntv.online/low/9mlxywika2/48.m3u8
 #EXTINF:-1 ,DSPORTS 1 🇦🇷
 http://190.117.20.37:8000/play/a08d/index.m3u8
-#EXTINF:-1 ,ESPN 🇦🇷
-http://45.173.74.2:2010/play/a08a/index.m3u8
 #EXTINF:-1 ,ESPN 2 🇦🇷
 http://181.205.130.194:4000/play/a07i
 #EXTINF:-1 ,ESPN 2 🇦🇷
@@ -135,8 +133,6 @@ https://bein-esp-xumo.amagi.tv/playlistR1080p.m3u8
 http://190.0.247.38:8000/play/a012
 #EXTINF:-1 ,WIN SPORT 🇨🇴
 http://190.0.247.38:8000/play/a068
-#EXTINF:-1 ,WIN SPORT 🇨🇴
-http://181.205.205.173:8888/play/a0h0/index.m3u8
 #EXTINF:-1 ,TELEMUNDO 🇲🇽
 https://nbculocallive.akamaized.net/hls/live/2037499/puertorico/stream1/master.m3u8
 #EXTINF:-1 ,MTR Sports-1 🇬🇧
@@ -165,7 +161,5 @@ http://unlimited6-cl.dps.live/sportinghd/sportinghd.smil/playlist.m3u8
 https://rgelive.akamaized.net/hls/live/2043151/radiolive/playlist.m3u8
 #EXTINF:-1 ,Sport5 🇮🇱
 https://rgelive.akamaized.net/hls/live/2043095/live3/playlist.m3u8
-#EXTINF:-1 ,ESPN 🇦🇷
-http://181.118.156.46:8000/play/a04g/index.m3u8
 #EXTINF:-1 ,ESPN 2 🇨🇴
 http://200.10.30.241:8000/play/a01r/index.m3u8
