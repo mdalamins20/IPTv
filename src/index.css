@@ -1,392 +1,53 @@
-@import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-:root {
-  --bg-dark: #09090b;
-  --bg-card: rgba(24, 24, 27, 0.7);
-  --bg-card-hover: rgba(39, 39, 42, 0.8);
-  --border: rgba(255, 255, 255, 0.08);
-  --text-primary: #fafafa;
-  --text-secondary: #a1a1aa;
-  --accent: #6366f1;
-  --accent-hover: #818cf8;
-  --glass-blur: 16px;
-}
-
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-  font-family: 'Outfit', sans-serif;
-}
-
-body {
-  background-color: var(--bg-dark);
-  color: var(--text-primary);
-  min-height: 100vh;
-  overflow: hidden;
-  user-select: none;
-  -webkit-user-select: none;
-  background-image: 
-    radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.15) 0px, transparent 50%),
-    radial-gradient(at 100% 100%, rgba(236, 72, 153, 0.15) 0px, transparent 50%);
-}
-
-input, select, textarea {
-  user-select: auto;
-  -webkit-user-select: auto;
-}
-
-img {
-  -webkit-user-drag: none;
-  pointer-events: none;
-}
-
-#root {
-  height: 100vh;
-  display: flex;
-  flex-direction: column;
-}
-
-/* Scrollbar */
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: rgba(255, 255, 255, 0.2);
-}
-
-.app-container {
-  display: flex;
-  height: 100vh;
-  width: 100%;
-}
-
-.sidebar {
-  width: 320px;
-  background: var(--bg-card);
-  backdrop-filter: blur(var(--glass-blur));
-  border-right: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  z-index: 10;
-}
-
-.sidebar-header {
-  padding: 24px;
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.sidebar-header h1 {
-  font-size: 1.25rem;
-  font-weight: 600;
-  background: linear-gradient(to right, #818cf8, #c084fc);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
-.search-box {
-  padding: 16px 24px;
-  position: relative;
-}
-
-.search-box input {
-  width: 100%;
-  background: rgba(0, 0, 0, 0.3);
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 12px 16px 12px 40px;
-  color: var(--text-primary);
-  font-size: 0.9rem;
-  outline: none;
-  transition: all 0.3s ease;
-}
-
-.search-box input:focus {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.2);
-}
-
-.search-box svg {
-  position: absolute;
-  left: 36px;
-  top: 50%;
-  transform: translateY(-50%);
-  color: var(--text-secondary);
-}
-
-.channel-list {
-  flex: 1;
-  overflow-y: auto;
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.channel-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  border-radius: 12px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  border: 1px solid transparent;
-}
-
-.channel-item:hover {
-  background: var(--bg-card-hover);
-  transform: translateX(4px);
-}
-
-.channel-item.active {
-  background: rgba(99, 102, 241, 0.1);
-  border-color: rgba(99, 102, 241, 0.3);
-}
-
-.channel-logo {
-  width: 48px;
-  height: 48px;
-  border-radius: 8px;
-  background: rgba(0, 0, 0, 0.4);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-.channel-logo img {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.channel-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.channel-name {
-  font-size: 0.95rem;
-  font-weight: 500;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  color: var(--text-primary);
-}
-
-.channel-group {
-  font-size: 0.75rem;
-  color: var(--text-secondary);
-  margin-top: 4px;
-}
-
-.main-content {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  position: relative;
-  background: rgba(0,0,0,0.2);
-}
-
-.video-container {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: #000;
-  position: relative;
-}
-
-.video-player {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.video-overlay {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  right: 0;
-  padding: 40px 32px 32px;
-  background: linear-gradient(to top, rgba(0,0,0,0.9), transparent);
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  opacity: 0;
-  transition: opacity 0.3s ease;
-}
-
-.video-container:hover .video-overlay {
-  opacity: 1;
-}
-
-.now-playing {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.now-playing h2 {
-  font-size: 1.5rem;
-  font-weight: 600;
-  margin: 0;
-}
-
-.controls {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-}
-
-.icon-btn {
-  background: rgba(255, 255, 255, 0.1);
-  border: none;
-  border-radius: 50%;
-  width: 44px;
-  height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: white;
-  cursor: pointer;
-  backdrop-filter: blur(4px);
-  transition: all 0.2s;
-  flex-shrink: 0;
-}
-
-.icon-btn:hover {
-  background: var(--accent);
-  transform: scale(1.05);
-}
-
-.icon-btn:active {
-  transform: scale(0.95);
-}
-
-.playlist-selector {
-  position: absolute;
-  top: 24px;
-  right: 24px;
-  z-index: 20;
-}
-
-.playlist-selector select {
-  background: var(--bg-card);
-  backdrop-filter: blur(var(--glass-blur));
-  border: 1px solid var(--border);
-  color: var(--text-primary);
-  padding: 10px 16px;
-  border-radius: 8px;
-  font-size: 0.9rem;
-  outline: none;
-  cursor: pointer;
-}
-
-.loader-container {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  height: 100vh;
-  gap: 16px;
-}
-
-.loader {
-  width: 48px;
-  height: 48px;
-  border: 4px solid var(--border);
-  border-top-color: var(--accent);
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  to { transform: rotate(360deg); }
-}
-
-@media (max-width: 768px) {
-  .app-container {
-    flex-direction: column;
+@layer base {
+  :root {
+    --background: #F3F4F6;
+    --card: #FFFFFF;
+    --primary: #4F46E5;
+    --accent: #16A34A;
+    --text-primary: #111827;
+    --text-secondary: #4B5563;
   }
-  .sidebar {
-    order: 2;
-    width: 100%;
-    flex: 1;
-    height: 0;
-    border-right: none;
-    border-top: 1px solid var(--border);
-    overflow: hidden;
+
+  .dark {
+    --background: #0B0F19;
+    --card: #121826;
+    --primary: #6366F1;
+    --accent: #22C55E;
+    --text-primary: #E5E7EB;
+    --text-secondary: #9CA3AF;
   }
-  .sidebar-header {
-    display: none;
+
+  body {
+    @apply bg-background text-textPrimary antialiased overflow-hidden transition-colors duration-300;
   }
-  .main-content {
-    order: 1;
-    height: auto;
-    aspect-ratio: 16/9;
-    width: 100%;
-    flex: none;
-    z-index: 20;
-    background: #000;
+}
+
+@layer components {
+  /* Custom Scrollbar */
+  ::-webkit-scrollbar {
+    @apply w-1.5 h-1.5;
   }
-  .video-overlay {
-    padding: 16px;
-    background: linear-gradient(to top, rgba(0,0,0,0.95), transparent);
-    gap: 8px;
+  ::-webkit-scrollbar-track {
+    @apply bg-transparent;
   }
-  .now-playing h2 {
-    font-size: 1.1rem;
+  ::-webkit-scrollbar-thumb {
+    @apply bg-card border border-background rounded-full;
   }
-  .now-playing img {
-    width: 32px !important;
-    height: 32px !important;
+  ::-webkit-scrollbar-thumb:hover {
+    @apply bg-gray-600;
   }
-  .controls {
-    gap: 8px;
-    flex-wrap: wrap;
+
+  /* Glassmorphism Classes */
+  .glass {
+    @apply backdrop-blur-md border border-black/5 dark:border-white/5 shadow-xl;
+    background-color: color-mix(in srgb, var(--card) 80%, transparent);
   }
-  .volume-control {
-    display: none !important;
-  }
-  .quality-selector {
-    margin-right: 4px !important;
-  }
-  .quality-selector select {
-    padding: 4px !important;
-    font-size: 0.75rem !important;
-  }
-  .icon-btn {
-    width: 36px;
-    height: 36px;
-  }
-  .icon-btn svg {
-    width: 18px;
-    height: 18px;
-  }
-  .channel-item {
-    padding: 8px;
-    gap: 8px;
-  }
-  .channel-list {
-    gap: 4px;
-  }
-  .channel-logo {
-    width: 32px;
-    height: 32px;
+  .glass-panel {
+    @apply backdrop-blur-xl border border-black/10 dark:border-white/10;
+    background-color: color-mix(in srgb, var(--background) 60%, transparent);
   }
 }
