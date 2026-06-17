@@ -2,7 +2,6 @@ import { initializeApp } from 'firebase/app';
 import { getFirestore, collection, getDocs, doc, setDoc } from 'firebase/firestore';
 import { getAuth, signInWithEmailAndPassword } from 'firebase/auth';
 import { getStorage, ref, uploadString } from 'firebase/storage';
-import fetch from 'node-fetch';
 
 const firebaseConfig = {
   apiKey: process.env.FIREBASE_API_KEY || "AIzaSyDiwH1Moi4B0U58UJCcAphZdn6sqsArL5k",
