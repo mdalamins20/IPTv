@@ -1,5 +1,6 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import App from './App.jsx'
 import './index.css'
 
@@ -8,8 +9,6 @@ if (!allowedDomains.includes(window.location.hostname) && !window.location.hostn
   document.body.innerHTML = '<div style="background:#000;color:#fff;height:100vh;display:flex;align-items:center;justify-content:center;font-family:sans-serif;"><h1>Access Denied. Clone Detected.</h1></div>';
   throw new Error("Clone detected");
 }
-
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 
 const queryClient = new QueryClient({
   defaultOptions: {

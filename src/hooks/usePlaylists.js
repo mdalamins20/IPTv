@@ -1,4 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
+import { collection, getDocs } from 'firebase/firestore';
+import { db } from '../firebase';
 
 const getTagsFromFilename = (filename) => {
   let country = 'Global';
@@ -80,37 +82,43 @@ const parseM3U = (m3uData, filename = '') => {
   return channels;
 };
 
-const fetchPlaylists = async () => {
+const fetchPlaylistsFromFirebase = async () => {
   try {
-    // Try fetching index first
-    const indexRes = await fetch('/playlists_index.json');
-    if (!indexRes.ok) throw new Error('No index found');
-    const playlistFiles = await indexRes.json();
+    const snapshot = await getDocs(collection(db, 'playlists'));
+    const playlistFiles = [];
+    snapshot.forEach(doc => playlistFiles.push({ id: doc.id, ...doc.data() }));
     
     if (playlistFiles.length > 0) {
-      const fetchPromises = playlistFiles.map(file => 
-        fetch(`/playlists/${file}`)
-          .then(r => r.ok ? r.text().then(text => ({ text, filename: file })) : { text: '', filename: file })
-      );
-      const results = await Promise.all(fetchPromises);
-      
       let combinedChannels = [];
-      results.forEach(res => {
-        if (res.text) {
-          combinedChannels = combinedChannels.concat(parseM3U(res.text, res.filename));
+      // Fetch content for each playlist concurrently
+      const fetchPromises = playlistFiles.map(async (file) => {
+        if (file.url) {
+          try {
+            const res = await fetch(file.url);
+            if (res.ok) {
+              const text = await res.text();
+              combinedChannels = combinedChannels.concat(parseM3U(text, file.name));
+            }
+          } catch (e) {
+            console.error(`Failed to fetch playlist ${file.name}`, e);
+          }
+        } else if (file.content) {
+          // Legacy support for playlists stored as text in Firestore
+          combinedChannels = combinedChannels.concat(parseM3U(file.content, file.name));
         }
       });
-      return deduplicateChannels(combinedChannels);
+      
+      await Promise.all(fetchPromises);
+      
+      if (combinedChannels.length > 0) {
+        return deduplicateChannels(combinedChannels);
+      }
     }
   } catch (err) {
-    console.warn('Index load failed, falling back to aynaott.m3u', err);
+    console.error('Failed to load playlists from Firebase:', err);
   }
 
-  // Fallback to single playlist
-  const fbResponse = await fetch('/aynaott.m3u');
-  if (!fbResponse.ok) throw new Error('Failed to load fallback playlist');
-  const fbText = await fbResponse.text();
-  return deduplicateChannels(parseM3U(fbText, 'aynaott.m3u'));
+  return [];
 };
 
 const deduplicateChannels = (channels) => {
@@ -127,6 +135,6 @@ const deduplicateChannels = (channels) => {
 export const usePlaylists = () => {
   return useQuery({
     queryKey: ['playlists'],
-    queryFn: fetchPlaylists,
+    queryFn: fetchPlaylistsFromFirebase,
   });
 };

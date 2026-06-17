@@ -10,8 +10,20 @@
   </head>
   <body>
     <div id="root"></div>
+    <div id="error-boundary" style="color: red; padding: 20px; font-family: monospace; background: #222; position: absolute; z-index: 9999; top: 0; left: 0; display: none;"></div>
     <script type="module" src="/src/main.jsx"></script>
     <script>
+      window.onerror = function(message, source, lineno, colno, error) {
+        var el = document.getElementById('error-boundary');
+        el.style.display = 'block';
+        el.innerHTML += '<p>Error: ' + message + ' at ' + source + ':' + lineno + ':' + colno + '</p>';
+      };
+      window.addEventListener('unhandledrejection', function(event) {
+        var el = document.getElementById('error-boundary');
+        el.style.display = 'block';
+        el.innerHTML += '<p>Unhandled Promise Rejection: ' + event.reason + '</p>';
+      });
+
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', () => {
           navigator.serviceWorker.register('/sw.js').catch(console.error);

@@ -1,141 +1,138 @@
-import fs from 'fs';
-import path from 'path';
+import { initializeApp } from 'firebase/app';
+import { getFirestore, collection, getDocs, doc, setDoc } from 'firebase/firestore';
+import { getAuth, signInWithEmailAndPassword } from 'firebase/auth';
+import { getStorage, ref, uploadString } from 'firebase/storage';
+import fetch from 'node-fetch';
 
-const PLAYLISTS_DIR = path.join(process.cwd(), 'public', 'playlists');
+const firebaseConfig = {
+  apiKey: process.env.FIREBASE_API_KEY || "AIzaSyDiwH1Moi4B0U58UJCcAphZdn6sqsArL5k",
+  authDomain: process.env.FIREBASE_AUTH_DOMAIN || "iptv-3995c.firebaseapp.com",
+  projectId: process.env.FIREBASE_PROJECT_ID || "iptv-3995c",
+  storageBucket: process.env.FIREBASE_STORAGE_BUCKET || "iptv-3995c.firebasestorage.app",
+  messagingSenderId: process.env.FIREBASE_MESSAGING_SENDER_ID || "197473716446",
+  appId: process.env.FIREBASE_APP_ID || "1:197473716446:web:41e99a42eae5967dec5a4f"
+};
 
-// Function to safely check if an M3U stream URL is alive
-async function checkUrl(url, timeoutMs = 8000) {
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+const storage = getStorage(app);
+
+async function isUrlActive(url) {
   try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), timeoutMs);
-    
-    const response = await fetch(url, { 
-      method: 'GET',
-      signal: controller.signal,
-      headers: {
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-        'Accept': '*/*'
-      }
-    });
-    
-    clearTimeout(timeout);
-    
-    // We immediately abort the body stream so we don't download large video files!
-    if (response.body) {
-      try {
-        const reader = response.body.getReader();
-        await reader.read(); // Just read the very first tiny chunk to ensure it streams
-        await reader.cancel(); // Close the connection
-      } catch (e) {
-        // stream already closed or failed to read
-      }
-    }
-    
-    // 403 Forbidden or 401 Unauthorized usually means the server is alive 
-    // but requires specific referrers or tokens. We keep them just in case.
-    // 405 Method Not Allowed means the server is there but hates bots. We keep it.
-    if (response.ok || response.status === 403 || response.status === 401 || response.status === 405) {
-      return true;
-    }
-    // We aggressively delete 404 (Not Found), 502/503 (Gateway Error), 500 (Server Error)
-    return false;
+    const response = await fetch(url, { method: 'HEAD', timeout: 5000 });
+    return response.ok;
   } catch (error) {
-    // Timeout or network failure (domain expired, DNS error, etc)
-    return false;
+    try {
+      const getResponse = await fetch(url, { method: 'GET', timeout: 5000 });
+      return getResponse.ok;
+    } catch (e) {
+      return false;
+    }
   }
 }
 
-async function processM3uFile(filePath) {
-  const content = fs.readFileSync(filePath, 'utf-8');
-  const lines = content.split(/\r?\n/);
-  
-  const blocks = [];
-  let currentBlock = [];
-  let header = '';
-  
-  for (let line of lines) {
-    line = line.trim();
-    if (line === '') continue;
-    
-    if (line.startsWith('#EXTM3U')) {
-      header = line;
-      continue;
-    }
-    
-    if (line.startsWith('#EXTINF')) {
-      currentBlock = [line];
-      continue;
-    }
-    
-    if (line.startsWith('#')) {
-      if (currentBlock.length > 0) currentBlock.push(line);
-      continue;
-    }
-    
-    // It's a URL line
-    if (currentBlock.length > 0) {
-      currentBlock.push(line);
-      blocks.push({
-        lines: currentBlock,
-        url: line
-      });
-      currentBlock = [];
+async function processM3UContent(content, filename) {
+  const lines = content.split('\n');
+  const validLines = ['#EXTM3U']; 
+  let i = 1;
+  let validCount = 0;
+  let totalCount = 0;
+
+  while (i < lines.length) {
+    const line = lines[i].trim();
+    if (line.startsWith('#EXTINF:')) {
+      totalCount++;
+      const urlLine = lines[i + 1] ? lines[i + 1].trim() : '';
+      
+      if (urlLine && !urlLine.startsWith('#')) {
+        const isActive = await isUrlActive(urlLine);
+        if (isActive) {
+          validLines.push(line);
+          validLines.push(urlLine);
+          validCount++;
+        } else {
+          console.log(`[${filename}] Dead channel removed: ${urlLine}`);
+        }
+        i += 2;
+      } else {
+        i++;
+      }
+    } else {
+      if (line && !line.startsWith('#EXTM3U')) {
+        validLines.push(line);
+      }
+      i++;
     }
   }
-  
-  console.log(`\n> Scanning ${path.basename(filePath)} (${blocks.length} channels)`);
-  
-  // Concurrently check URLs in batches
-  const concurrency = 20; 
-  const results = [];
-  
-  for (let i = 0; i < blocks.length; i += concurrency) {
-    const batch = blocks.slice(i, i + concurrency);
-    const checks = batch.map(async (block) => {
-      const isAlive = await checkUrl(block.url);
-      return { ...block, isAlive };
-    });
-    
-    const batchResults = await Promise.all(checks);
-    results.push(...batchResults);
-    
-    // Simple progress log
-    process.stdout.write(`Progress: ${Math.min(i + concurrency, blocks.length)}/${blocks.length}\r`);
-  }
-  console.log('');
-  
-  const aliveBlocks = results.filter(b => b.isAlive);
-  const deadCount = blocks.length - aliveBlocks.length;
-  
-  console.log(`=> Dead channels removed: ${deadCount}`);
-  console.log(`=> Remaining channels: ${aliveBlocks.length}`);
-  
-  // Reconstruct file
-  let newContent = header ? header + '\n' : '';
-  for (let block of aliveBlocks) {
-    newContent += block.lines.join('\n') + '\n';
-  }
-  
-  fs.writeFileSync(filePath, newContent);
+
+  console.log(`[${filename}] Valid channels: ${validCount}/${totalCount}`);
+  return validLines.join('\n');
 }
 
-async function main() {
-  if (!fs.existsSync(PLAYLISTS_DIR)) {
-    console.log("Playlists directory not found: " + PLAYLISTS_DIR);
-    return;
+async function run() {
+  console.log('Starting M3U Scan in Firestore...');
+  
+  const email = process.env.FIREBASE_ADMIN_EMAIL;
+  const password = process.env.FIREBASE_ADMIN_PASSWORD;
+  
+  if (!email || !password) {
+    console.error('Missing FIREBASE_ADMIN_EMAIL or FIREBASE_ADMIN_PASSWORD environment variables.');
+    process.exit(1);
   }
-  
-  const files = fs.readdirSync(PLAYLISTS_DIR).filter(f => f.endsWith('.m3u') || f.endsWith('.m3u8'));
-  console.log(`Found ${files.length} playlist files to check.`);
-  
-  for (const file of files) {
-    await processM3uFile(path.join(PLAYLISTS_DIR, file));
+
+  try {
+    await signInWithEmailAndPassword(auth, email, password);
+    console.log('Successfully authenticated with Firebase.');
+
+    const snapshot = await getDocs(collection(db, 'playlists'));
+    
+    for (const document of snapshot.docs) {
+      const data = document.data();
+      let rawContent = data.content;
+      
+      // If content is in Storage, fetch it via URL
+      if (data.url) {
+        try {
+          const res = await fetch(data.url);
+          if (res.ok) rawContent = await res.text();
+        } catch (e) {
+          console.error(`Failed to fetch ${data.name} from Storage`);
+          continue;
+        }
+      }
+
+      if (!rawContent) continue;
+
+      console.log(`Processing: ${data.name}`);
+      const cleanedContent = await processM3UContent(rawContent, data.name);
+      
+      // If we use storage, update storage instead of Firestore content field
+      if (data.storagePath) {
+        const storageRef = ref(storage, data.storagePath);
+        await uploadString(storageRef, cleanedContent);
+        // Update just the timestamp and channel count in Firestore
+        await setDoc(doc(db, 'playlists', document.id), {
+          ...data,
+          channelCount: cleanedContent.match(/#EXTINF/gi)?.length || 0,
+          lastScanned: new Date().toISOString()
+        }, { merge: true });
+      } else {
+        // Fallback for legacy text-based playlists
+        await setDoc(doc(db, 'playlists', document.id), {
+          ...data,
+          content: cleanedContent,
+          channelCount: cleanedContent.match(/#EXTINF/gi)?.length || 0,
+          lastScanned: new Date().toISOString()
+        }, { merge: true });
+      }
+    }
+    
+    console.log('M3U Scan Complete! Database updated successfully.');
+  } catch (error) {
+    console.error('Error during scan:', error);
+    process.exit(1);
   }
-  
-  console.log('\nAll checklists completed successfully!');
 }
 
-main().catch(err => {
-  console.error("Checker encountered an error:", err);
-  process.exit(1);
-});
+run();

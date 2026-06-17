@@ -1,6 +1,7 @@
 import React from 'react';
 import { Search, Heart, Tv, Film, Radio, LayoutGrid, X, Sun, Moon } from 'lucide-react';
 import { useStore } from '../store/useStore';
+import { useSettings } from '../hooks/useSettings';
 import clsx from 'clsx';
 
 export const Sidebar = () => {
@@ -11,6 +12,8 @@ export const Sidebar = () => {
     isSidebarOpen, setSidebarOpen,
     channels, theme, toggleTheme
   } = useStore();
+
+  const { settings } = useSettings();
 
   const genres = ['All', 'Favorites', ...new Set(channels.map(c => c.genre))].filter(Boolean).sort();
   const countries = ['All', ...new Set(channels.map(c => c.country))].filter(Boolean).sort();
@@ -32,8 +35,8 @@ export const Sidebar = () => {
       )}>
         <div className="p-6 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <img src="/logo.png?v=1" alt="AloIPTV" className="w-10 h-10 rounded-xl shadow-[0_0_15px_rgba(99,102,241,0.5)]" />
-            <h1 className="text-xl font-bold bg-gradient-to-r from-primary to-purple-400 bg-clip-text text-transparent">AloIPTV</h1>
+            <img src={settings.logoUrl || "/logo.png?v=1"} alt={settings.title || "AloIPTV"} className="w-10 h-10 rounded-xl shadow-[0_0_15px_rgba(99,102,241,0.5)] object-contain bg-white/10" />
+            <h1 className="text-xl font-bold bg-gradient-to-r from-primary to-purple-400 bg-clip-text text-transparent">{settings.title || "AloIPTV"}</h1>
           </div>
           <div className="flex items-center gap-2">
             <button onClick={toggleTheme} className="p-2 text-textSecondary hover:text-primary transition-colors">
@@ -44,6 +47,13 @@ export const Sidebar = () => {
             </button>
           </div>
         </div>
+
+        {/* Dynamic Header Image if set */}
+        {settings.headerImage && (
+          <div className="px-6 pb-4">
+            <img src={settings.headerImage} alt="Header" className="w-full h-24 object-cover rounded-xl shadow-sm border border-white/5" />
+          </div>
+        )}
 
         <div className="px-6 mb-6">
           <div className="relative">

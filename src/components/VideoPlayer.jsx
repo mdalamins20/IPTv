@@ -37,6 +37,10 @@ export const VideoPlayer = () => {
       const hls = new Hls({
         enableWorker: true,
         lowLatencyMode: true,
+        liveSyncDurationCount: 2, // Start 2 segments behind live edge
+        liveMaxLatencyDurationCount: 4, // Maximum allowed latency
+        maxLiveSyncPlaybackRate: 1.5, // Catch up to live edge smoothly
+        maxBufferLength: 10, // Maximum buffer length in seconds (reduce buffering)
       });
       hlsRef.current = hls;
       
@@ -50,7 +54,19 @@ export const VideoPlayer = () => {
         } else {
           setQualities([]);
         }
-        video.play().then(() => setIsPlaying(true)).catch(e => console.log('Autoplay blocked', e));
+        const playPromise = video.play();
+        if (playPromise !== undefined) {
+          playPromise.then(() => setIsPlaying(true)).catch(e => {
+            if (e.name !== 'AbortError') {
+              console.log('Autoplay blocked unmuted, trying muted', e);
+              setIsMuted(true);
+              video.muted = true;
+              video.play().then(() => setIsPlaying(true)).catch(err => {
+                if (err.name !== 'AbortError') console.error(err);
+              });
+            }
+          });
+        }
       });
       
       hls.on(Hls.Events.ERROR, (event, data) => {
@@ -61,7 +77,19 @@ export const VideoPlayer = () => {
     } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
       video.src = currentChannel.url;
       video.addEventListener('loadedmetadata', () => {
-        video.play().then(() => setIsPlaying(true)).catch(e => console.log('Autoplay blocked', e));
+        const playPromise = video.play();
+        if (playPromise !== undefined) {
+          playPromise.then(() => setIsPlaying(true)).catch(e => {
+            if (e.name !== 'AbortError') {
+              console.log('Autoplay blocked unmuted, trying muted', e);
+              setIsMuted(true);
+              video.muted = true;
+              video.play().then(() => setIsPlaying(true)).catch(err => {
+                if (err.name !== 'AbortError') console.error(err);
+              });
+            }
+          });
+        }
       });
       video.onerror = handleDeadChannel;
     }

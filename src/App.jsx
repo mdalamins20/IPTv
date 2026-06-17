@@ -1,12 +1,18 @@
 import React, { useEffect } from 'react';
+import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { usePlaylists } from './hooks/usePlaylists';
 import { useStore } from './store/useStore';
 import { Layout } from './components/Layout';
+import Admin from './pages/Admin';
+import { useSettings } from './hooks/useSettings';
+import { useAnalytics } from './hooks/useAnalytics';
 import { Tv } from 'lucide-react';
 
-export default function App() {
+function MainApp() {
   const { data: channelsData, isLoading, error } = usePlaylists();
-  const { setChannels, theme } = useStore();
+  const { setChannels, theme, currentChannel } = useStore();
+  
+  useAnalytics(currentChannel);
 
   useEffect(() => {
     if (channelsData) {
@@ -52,3 +58,21 @@ export default function App() {
 
   return <Layout />;
 }
+
+export default function App() {
+  const { loading } = useSettings();
+  
+  if (loading) {
+    return <div className="bg-black min-h-screen"></div>;
+  }
+
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/admin" element={<Admin />} />
+        <Route path="/" element={<MainApp />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
