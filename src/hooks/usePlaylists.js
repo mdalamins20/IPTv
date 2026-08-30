@@ -82,40 +82,16 @@ const parseM3U = (m3uData, filename = '') => {
   return channels;
 };
 
-const fetchPlaylistsFromFirebase = async () => {
+const fetchPlaylists = async () => {
   try {
-    const snapshot = await getDocs(collection(db, 'playlists'));
-    const playlistFiles = [];
-    snapshot.forEach(doc => playlistFiles.push({ id: doc.id, ...doc.data() }));
-    
-    if (playlistFiles.length > 0) {
-      let combinedChannels = [];
-      // Fetch content for each playlist concurrently
-      const fetchPromises = playlistFiles.map(async (file) => {
-        if (file.url) {
-          try {
-            const res = await fetch(file.url);
-            if (res.ok) {
-              const text = await res.text();
-              combinedChannels = combinedChannels.concat(parseM3U(text, file.name));
-            }
-          } catch (e) {
-            console.error(`Failed to fetch playlist ${file.name}`, e);
-          }
-        } else if (file.content) {
-          // Legacy support for playlists stored as text in Firestore
-          combinedChannels = combinedChannels.concat(parseM3U(file.content, file.name));
-        }
-      });
-      
-      await Promise.all(fetchPromises);
-      
-      if (combinedChannels.length > 0) {
-        return deduplicateChannels(combinedChannels);
-      }
+    const res = await fetch('/all_channels.m3u');
+    if (res.ok) {
+      const text = await res.text();
+      const channels = parseM3U(text, 'all_channels.m3u');
+      return deduplicateChannels(channels);
     }
   } catch (err) {
-    console.error('Failed to load playlists from Firebase:', err);
+    console.error('Failed to load local playlist:', err);
   }
 
   return [];
@@ -129,12 +105,13 @@ const deduplicateChannels = (channels) => {
       uniqueMap.set(cleanName, channel);
     }
   });
-  return Array.from(uniqueMap.values());
+  const finalChannels = Array.from(uniqueMap.values());
+  return finalChannels.map((c, i) => ({ ...c, number: i + 1 }));
 };
 
 export const usePlaylists = () => {
   return useQuery({
     queryKey: ['playlists'],
-    queryFn: fetchPlaylistsFromFirebase,
+    queryFn: fetchPlaylists,
   });
 };
