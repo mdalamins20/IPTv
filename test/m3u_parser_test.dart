@@ -147,14 +147,17 @@ https://example.com/world.m3u8
         () => parsePlaylist('#EXTM3U\n#EXTINF:-1,Warm\nhttps://a.test/1.m3u8'),
       );
 
-      final sw = Stopwatch()..start();
-      final playlist = await Isolate.run(() => parsePlaylist(raw));
-      sw.stop();
+      final result = await Isolate.run(() {
+        final sw = Stopwatch()..start();
+        final playlist = parsePlaylist(raw);
+        sw.stop();
+        return (playlist: playlist, elapsedMs: sw.elapsedMilliseconds);
+      });
 
-      expect(playlist.channels, hasLength(10000));
-      expect(playlist.groups, hasLength(20));
-      expect(playlist.byId, hasLength(10000));
-      expect(sw.elapsedMilliseconds, lessThan(300));
+      expect(result.playlist.channels, hasLength(10000));
+      expect(result.playlist.groups, hasLength(20));
+      expect(result.playlist.byId, hasLength(10000));
+      expect(result.elapsedMs, lessThan(300));
     });
 
     test('bundled assets/playlists/channels.m3u parses cleanly', () {
