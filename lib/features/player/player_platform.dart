@@ -1,5 +1,18 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:window_manager/window_manager.dart';
+
+bool get isDesktopPlayerPlatform => switch (defaultTargetPlatform) {
+  TargetPlatform.linux ||
+  TargetPlatform.macOS ||
+  TargetPlatform.windows => true,
+  _ => false,
+};
+
+bool get isMobilePlayerPlatform => switch (defaultTargetPlatform) {
+  TargetPlatform.android || TargetPlatform.iOS => true,
+  _ => false,
+};
 
 /// Best-effort wrappers for platform window, wakelock, and orientation calls.
 Future<void> enterMobilePlayerMode() async {

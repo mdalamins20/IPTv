@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -15,7 +14,7 @@ import '../../data/playlist_repository.dart';
 import 'player_controller.dart';
 import 'player_platform.dart';
 import 'player_shortcuts.dart';
-import 'widgets/channel_panel.dart';
+import 'widgets/channel_panel_sheet.dart';
 import 'widgets/player_viewport.dart';
 
 const Duration _kControlsAutoHide = Duration(seconds: 3);
@@ -42,25 +41,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   String _digitBuffer = '';
   String? _loadedChannelId;
 
-  bool get _isDesktop => switch (defaultTargetPlatform) {
-    TargetPlatform.linux ||
-    TargetPlatform.macOS ||
-    TargetPlatform.windows => true,
-    _ => false,
-  };
-
-  bool get _isMobile => switch (defaultTargetPlatform) {
-    TargetPlatform.android || TargetPlatform.iOS => true,
-    _ => false,
-  };
-
   @override
   void initState() {
     super.initState();
     WakelockPlus.enable().catchError((_) {});
-    if (_isMobile) {
-      enterMobilePlayerMode();
-    }
+    if (isMobilePlayerPlatform) enterMobilePlayerMode();
     _scheduleAutoHide();
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadInitialChannel());
   }
@@ -68,9 +53,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   @override
   void didUpdateWidget(covariant PlayerScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.channelId != widget.channelId) {
-      _loadInitialChannel();
-    }
+    if (oldWidget.channelId != widget.channelId) _loadInitialChannel();
   }
 
   @override
@@ -79,9 +62,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     _digitTimer?.cancel();
     _focusNode.dispose();
     WakelockPlus.disable().catchError((_) {});
-    if (_isMobile) {
+    if (isMobilePlayerPlatform) {
       exitMobilePlayerMode();
-    } else if (_isDesktop && _isFullscreen) {
+    } else if (isDesktopPlayerPlatform && _isFullscreen) {
       setDesktopFullscreen(false);
     }
     super.dispose();
@@ -89,8 +72,11 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
 
   void _loadInitialChannel() {
     if (!mounted) return;
-    final playlist = ref.read(playlistProvider).asData?.value;
-    final channel = playlist?.byId[widget.channelId];
+    final channel = ref
+        .read(playlistProvider)
+        .asData
+        ?.value
+        .byId[widget.channelId];
     if (channel != null && _loadedChannelId != channel.id) {
       _loadedChannelId = channel.id;
       ref.read(playerControllerProvider.notifier).playChannel(channel);
@@ -98,26 +84,22 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   }
 
   Future<void> _toggleFullscreen() async {
-    if (!_isDesktop) return;
+    if (!isDesktopPlayerPlatform) return;
     final next = !_isFullscreen;
     setState(() => _isFullscreen = next);
     await setDesktopFullscreen(next);
-    _showControlsAndRestartTimer();
+    _showControls();
   }
 
   void _scheduleAutoHide() {
     _hideTimer?.cancel();
     _hideTimer = Timer(_kControlsAutoHide, () {
-      if (mounted && !_sidePanelOpen) {
-        setState(() => _controlsVisible = false);
-      }
+      if (mounted && !_sidePanelOpen) setState(() => _controlsVisible = false);
     });
   }
 
-  void _showControlsAndRestartTimer() {
-    if (!_controlsVisible) {
-      setState(() => _controlsVisible = true);
-    }
+  void _showControls() {
+    if (!_controlsVisible) setState(() => _controlsVisible = true);
     _scheduleAutoHide();
   }
 
@@ -126,30 +108,30 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       _hideTimer?.cancel();
       setState(() => _controlsVisible = false);
     } else {
-      _showControlsAndRestartTimer();
+      _showControls();
     }
+  }
+
+  void _runWithControls(VoidCallback action) {
+    action();
+    _showControls();
   }
 
   void _tuneToChannel(Channel channel) {
     HapticFeedback.selectionClick();
     _loadedChannelId = channel.id;
-    ref.read(playerControllerProvider.notifier).playChannel(channel);
-    _showControlsAndRestartTimer();
+    _runWithControls(
+      () => ref.read(playerControllerProvider.notifier).playChannel(channel),
+    );
   }
 
   void _stepChannel(int delta) {
-    final playlist = ref.read(playlistProvider).asData?.value;
+    final channels = ref.read(playlistProvider).asData?.value.channels;
     final current = ref.read(playerControllerProvider).channel;
-    if (playlist == null || playlist.channels.isEmpty || current == null) {
-      return;
-    }
-    final channels = playlist.channels;
+    if (channels == null || channels.isEmpty || current == null) return;
     final index = channels.indexWhere((c) => c.id == current.id);
     if (index < 0) return;
-    final nextIndex = (index + delta) % channels.length;
-    _tuneToChannel(
-      channels[nextIndex < 0 ? nextIndex + channels.length : nextIndex],
-    );
+    _tuneToChannel(channels[(index + delta) % channels.length]);
   }
 
   void _handleDigit(String digit) {
@@ -162,17 +144,13 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       setState(() => _digitBuffer = '');
       if (number == null) return;
       final match = ref.read(playlistProvider).asData?.value.byNumber[number];
-      if (match != null) {
-        _tuneToChannel(match);
-      }
+      if (match != null) _tuneToChannel(match);
     });
   }
 
   Future<void> _exitPlayer() async {
     await ref.read(playerControllerProvider.notifier).leavePlayer();
-    if (mounted) {
-      context.pop();
-    }
+    if (mounted) context.pop();
   }
 
   Future<void> _openChannelsPanel(
@@ -184,33 +162,28 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
         _sidePanelOpen = !_sidePanelOpen;
         _controlsVisible = true;
       });
-      if (_sidePanelOpen) {
-        _hideTimer?.cancel();
-      } else {
-        _scheduleAutoHide();
-      }
+      _sidePanelOpen ? _hideTimer?.cancel() : _scheduleAutoHide();
       return;
     }
 
     _hideTimer?.cancel();
-    await showModalBottomSheet<void>(
+    await showChannelPanelSheet(
       context: context,
-      isScrollControlled: true,
-      builder: (sheetContext) => SizedBox(
-        height: MediaQuery.sizeOf(context).height * 0.72,
-        child: ChannelListPanel(
-          channels: channels,
-          activeChannelId: activeId,
-          onSelect: (channel) {
-            Navigator.of(sheetContext).pop();
-            _tuneToChannel(channel);
-          },
-          onClose: () => Navigator.of(sheetContext).pop(),
-        ),
-      ),
+      channels: channels,
+      activeChannelId: activeId,
+      onSelect: _tuneToChannel,
     );
-    if (mounted) {
-      _showControlsAndRestartTimer();
+    if (mounted) _showControls();
+  }
+
+  void _onEscape() {
+    if (_isFullscreen) {
+      _toggleFullscreen();
+    } else if (_sidePanelOpen) {
+      setState(() => _sidePanelOpen = false);
+      _scheduleAutoHide();
+    } else {
+      _exitPlayer();
     }
   }
 
@@ -242,7 +215,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
 
     final channels = playlist?.channels ?? [channel];
     final wide = MediaQuery.sizeOf(context).width >= _kWidePanelBreakpoint;
-    final s = Theme.of(context).colorScheme;
 
     return PopScope(
       canPop: false,
@@ -258,35 +230,16 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
             event,
             PlayerShortcutCallbacks(
               onDigit: _handleDigit,
-              onPlayPause: () {
-                controller.togglePlayPause();
-                _showControlsAndRestartTimer();
-              },
+              onPlayPause: () => _runWithControls(controller.togglePlayPause),
               onToggleFullscreen: _toggleFullscreen,
-              onEscape: () {
-                if (_isFullscreen) {
-                  _toggleFullscreen();
-                } else if (_sidePanelOpen) {
-                  setState(() => _sidePanelOpen = false);
-                  _scheduleAutoHide();
-                } else {
-                  _exitPlayer();
-                }
-              },
+              onEscape: _onEscape,
               onPreviousChannel: () => _stepChannel(-1),
               onNextChannel: () => _stepChannel(1),
-              onToggleMute: () {
-                controller.toggleMute();
-                _showControlsAndRestartTimer();
-              },
-              onVolumeDown: () {
-                controller.adjustVolume(-5);
-                _showControlsAndRestartTimer();
-              },
-              onVolumeUp: () {
-                controller.adjustVolume(5);
-                _showControlsAndRestartTimer();
-              },
+              onToggleMute: () => _runWithControls(controller.toggleMute),
+              onVolumeDown: () =>
+                  _runWithControls(() => controller.adjustVolume(-5)),
+              onVolumeUp: () =>
+                  _runWithControls(() => controller.adjustVolume(5)),
             ),
           ),
           child: Row(
@@ -298,51 +251,36 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                   videoController: controller.videoController,
                   controlsVisible: _controlsVisible,
                   isFullscreen: _isFullscreen,
-                  isDesktop: _isDesktop,
+                  isDesktop: isDesktopPlayerPlatform,
                   digitBuffer: _digitBuffer,
-                  onHover: _showControlsAndRestartTimer,
+                  onHover: _showControls,
                   onTapVideo: _toggleControls,
-                  onDoubleTapVideo: _isDesktop ? _toggleFullscreen : null,
+                  onDoubleTapVideo: isDesktopPlayerPlatform
+                      ? _toggleFullscreen
+                      : null,
                   onBack: _exitPlayer,
                   onPrevious: () => _stepChannel(-1),
-                  onPlayPause: () {
-                    controller.togglePlayPause();
-                    _showControlsAndRestartTimer();
-                  },
+                  onPlayPause: () =>
+                      _runWithControls(controller.togglePlayPause),
                   onNext: () => _stepChannel(1),
                   onRetry: controller.retry,
-                  onToggleMute: () {
-                    controller.toggleMute();
-                    _showControlsAndRestartTimer();
-                  },
-                  onVolumeChanged: (value) {
-                    controller.setVolume(value);
-                    _showControlsAndRestartTimer();
-                  },
+                  onToggleMute: () => _runWithControls(controller.toggleMute),
+                  onVolumeChanged: (v) =>
+                      _runWithControls(() => controller.setVolume(v)),
                   onToggleFullscreen: _toggleFullscreen,
                   onOpenChannels: () =>
                       _openChannelsPanel(channels, channel.id),
                 ),
               ),
               if (wide && _sidePanelOpen)
-                Container(
-                  width: 320,
-                  decoration: BoxDecoration(
-                    color: s.surface,
-                    border: Border(left: BorderSide(color: s.outlineVariant)),
-                  ),
-                  child: SafeArea(
-                    left: false,
-                    child: ChannelListPanel(
-                      channels: channels,
-                      activeChannelId: channel.id,
-                      onSelect: _tuneToChannel,
-                      onClose: () {
-                        setState(() => _sidePanelOpen = false);
-                        _scheduleAutoHide();
-                      },
-                    ),
-                  ),
+                PlayerSideChannelPanel(
+                  channels: channels,
+                  activeChannelId: channel.id,
+                  onSelect: _tuneToChannel,
+                  onClose: () {
+                    setState(() => _sidePanelOpen = false);
+                    _scheduleAutoHide();
+                  },
                 ),
             ],
           ),

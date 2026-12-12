@@ -2,81 +2,17 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
 import '../../data/channel.dart';
 import '../../data/prefs_repository.dart';
 import '../channels/channels_providers.dart';
+import 'player_engine.dart';
+
+export 'player_engine.dart';
 
 const int kMaxAutoRetries = 3;
 const Duration kBufferingIndicatorDelay = Duration(milliseconds: 400);
-
-/// Abstraction over media_kit so playback state, retries, and shortcuts are
-/// testable without initializing native libmpv in headless widget tests.
-abstract class PlayerEngine {
-  VideoController? get videoController;
-  Stream<bool> get playingStream;
-  Stream<bool> get bufferingStream;
-  Stream<double> get volumeStream;
-  Stream<String> get errorStream;
-
-  Future<void> open(String url, {Map<String, String> httpHeaders = const {}});
-  Future<void> playOrPause();
-  Future<void> pause();
-  Future<void> stop();
-  Future<void> setVolume(double volume);
-  Future<void> dispose();
-}
-
-class MediaKitPlayerEngine implements PlayerEngine {
-  MediaKitPlayerEngine()
-    : _player = Player(
-        configuration: const PlayerConfiguration(title: 'iptv'),
-      ) {
-    _videoController = VideoController(_player);
-  }
-
-  final Player _player;
-  late final VideoController _videoController;
-
-  @override
-  VideoController get videoController => _videoController;
-
-  @override
-  Stream<bool> get playingStream => _player.stream.playing;
-
-  @override
-  Stream<bool> get bufferingStream => _player.stream.buffering;
-
-  @override
-  Stream<double> get volumeStream => _player.stream.volume;
-
-  @override
-  Stream<String> get errorStream => _player.stream.error;
-
-  @override
-  Future<void> open(String url, {Map<String, String> httpHeaders = const {}}) {
-    return _player.open(
-      Media(url, httpHeaders: httpHeaders.isEmpty ? null : httpHeaders),
-    );
-  }
-
-  @override
-  Future<void> playOrPause() => _player.playOrPause();
-
-  @override
-  Future<void> pause() => _player.pause();
-
-  @override
-  Future<void> stop() => _player.stop();
-
-  @override
-  Future<void> setVolume(double volume) => _player.setVolume(volume);
-
-  @override
-  Future<void> dispose() => _player.dispose();
-}
 
 class PlayerState {
   const PlayerState({
@@ -123,12 +59,6 @@ class PlayerState {
     );
   }
 }
-
-final playerEngineProvider = Provider<PlayerEngine>((ref) {
-  final engine = MediaKitPlayerEngine();
-  ref.onDispose(engine.dispose);
-  return engine;
-});
 
 class PlayerControllerNotifier extends Notifier<PlayerState> {
   late PlayerEngine _engine;
