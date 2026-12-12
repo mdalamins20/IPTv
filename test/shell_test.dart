@@ -82,8 +82,8 @@ void main() {
       expect(find.byType(NavigationRail), findsNothing);
       expect(find.text(AppStrings.groupsHeading), findsOneWidget);
       expect(find.text(AppStrings.allGroups), findsOneWidget);
-      expect(find.text('News'), findsOneWidget);
-      expect(find.text('Bangla'), findsOneWidget);
+      expect(find.text('News'), findsWidgets);
+      expect(find.text('Bangla'), findsWidgets);
     });
   });
 

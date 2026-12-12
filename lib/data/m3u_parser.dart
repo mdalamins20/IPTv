@@ -2,8 +2,6 @@ import 'dart:convert';
 
 import 'channel.dart';
 
-final _attrPattern = RegExp(r'([\w-]+)="([^"]*)"');
-
 /// Deterministic 32-bit FNV-1a hash encoded as 8-character lowercase hex.
 String fnv1a(String input) {
   var hash = 0x811c9dc5;
@@ -17,68 +15,158 @@ String fnv1a(String input) {
 
 /// Parses an M3U playlist string into a list of [Channel]s with deduplicated IDs.
 List<Channel> parseM3u(String raw) {
-  final source = raw.startsWith('\uFEFF') ? raw.substring(1) : raw;
+  final startOffset = raw.startsWith('\uFEFF') ? 1 : 0;
+  final len = raw.length;
   final out = <Channel>[];
-  var attrs = <String, String>{};
+
+  var tvgId = '';
+  var tvgName = '';
+  var tvgLogo = '';
+  var tvgChno = '';
+  var groupTitle = '';
   var title = '';
-  var headers = <String, String>{};
+  Map<String, String>? headers;
 
-  for (final rawLine in const LineSplitter().convert(source)) {
-    final line = rawLine.trim();
-    if (line.isEmpty) continue;
+  var pos = startOffset;
+  while (pos < len) {
+    var nl = raw.indexOf('\n', pos);
+    if (nl < 0) nl = len;
 
-    if (line.startsWith('#EXTINF')) {
-      attrs = <String, String>{
-        for (final match in _attrPattern.allMatches(line))
-          match.group(1)!.toLowerCase(): match.group(2)!,
-      };
-      final comma = _findTitleComma(line);
-      title = comma >= 0 ? line.substring(comma + 1).trim() : '';
-    } else if (line.startsWith('#EXTVLCOPT:')) {
-      final kv = line.substring(11);
-      final eq = kv.indexOf('=');
-      if (eq > 0) {
-        final key = kv.substring(0, eq).trim().toLowerCase();
-        final val = kv.substring(eq + 1).trim();
-        if (key == 'http-user-agent' && val.isNotEmpty) {
-          headers['User-Agent'] = val;
-        } else if (key == 'http-referrer' && val.isNotEmpty) {
-          headers['Referer'] = val;
+    var lineEnd = nl;
+    if (lineEnd > pos && raw.codeUnitAt(lineEnd - 1) == 0x0D) {
+      lineEnd--;
+    }
+
+    var lineStart = pos;
+    while (lineStart < lineEnd && raw.codeUnitAt(lineStart) <= 0x20) {
+      lineStart++;
+    }
+    while (lineEnd > lineStart && raw.codeUnitAt(lineEnd - 1) <= 0x20) {
+      lineEnd--;
+    }
+    pos = nl + 1;
+
+    if (lineStart >= lineEnd) continue;
+
+    final firstCode = raw.codeUnitAt(lineStart);
+    if (firstCode == 0x23) {
+      // '#' directive
+      if (raw.startsWith('#EXTINF', lineStart)) {
+        tvgId = '';
+        tvgName = '';
+        tvgLogo = '';
+        tvgChno = '';
+        groupTitle = '';
+        title = '';
+
+        var i = lineStart + 7;
+        var commaIndex = -1;
+        while (i < lineEnd) {
+          final c = raw.codeUnitAt(i);
+          if (c == 0x2C) {
+            commaIndex = i;
+            break;
+          }
+          if (c == 0x20 || c == 0x09) {
+            i++;
+            continue;
+          }
+          // Parse key="value" attribute if present.
+          final keyStart = i;
+          while (i < lineEnd) {
+            final kc = raw.codeUnitAt(i);
+            if (kc == 0x3D || kc == 0x20 || kc == 0x2C) break;
+            i++;
+          }
+          if (i < lineEnd && raw.codeUnitAt(i) == 0x3D) {
+            final keyEnd = i;
+            i++; // skip '='
+            if (i < lineEnd && raw.codeUnitAt(i) == 0x22) {
+              i++; // skip opening '"'
+              final valStart = i;
+              while (i < lineEnd && raw.codeUnitAt(i) != 0x22) {
+                i++;
+              }
+              final valEnd = i;
+              if (i < lineEnd) i++; // skip closing '"'
+
+              final keyLen = keyEnd - keyStart;
+              if (keyLen >= 6 && keyLen <= 11) {
+                final key = raw.substring(keyStart, keyEnd).toLowerCase();
+                if (key == 'tvg-id') {
+                  tvgId = raw.substring(valStart, valEnd).trim();
+                } else if (key == 'tvg-name') {
+                  tvgName = raw.substring(valStart, valEnd).trim();
+                } else if (key == 'tvg-logo') {
+                  tvgLogo = raw.substring(valStart, valEnd).trim();
+                } else if (key == 'tvg-chno') {
+                  tvgChno = raw.substring(valStart, valEnd).trim();
+                } else if (key == 'group-title') {
+                  groupTitle = raw.substring(valStart, valEnd).trim();
+                }
+              }
+            }
+          } else if (i < lineEnd && raw.codeUnitAt(i) == 0x2C) {
+            commaIndex = i;
+            break;
+          } else {
+            i++;
+          }
+        }
+        if (commaIndex >= 0 && commaIndex + 1 < lineEnd) {
+          title = raw.substring(commaIndex + 1, lineEnd).trim();
+        }
+      } else if (raw.startsWith('#EXTVLCOPT:', lineStart)) {
+        final kvStart = lineStart + 11;
+        final eq = raw.indexOf('=', kvStart);
+        if (eq > kvStart && eq < lineEnd) {
+          final key = raw.substring(kvStart, eq).trim().toLowerCase();
+          final val = raw.substring(eq + 1, lineEnd).trim();
+          if (val.isNotEmpty) {
+            if (key == 'http-user-agent') {
+              (headers ??= <String, String>{})['User-Agent'] = val;
+            } else if (key == 'http-referrer') {
+              (headers ??= <String, String>{})['Referer'] = val;
+            }
+          }
         }
       }
-    } else if (!line.startsWith('#')) {
-      final tvgName = attrs['tvg-name']?.trim() ?? '';
-      final name = title.isNotEmpty
-          ? title
-          : (tvgName.isNotEmpty ? tvgName : line);
-      final tvgId = attrs['tvg-id']?.trim() ?? '';
-      final logo = attrs['tvg-logo']?.trim() ?? '';
-      final group = attrs['group-title']?.trim() ?? '';
-      final parsedNumber = int.tryParse(attrs['tvg-chno']?.trim() ?? '');
-      final number = (parsedNumber != null && parsedNumber > 0)
-          ? parsedNumber
-          : out.length + 1;
-      final resolvedGroup = group.isNotEmpty ? group : 'Other';
-
-      out.add(
-        Channel(
-          id: tvgId.isNotEmpty ? tvgId : fnv1a(line),
-          number: number,
-          name: name,
-          url: line,
-          logo: logo.isNotEmpty ? logo : null,
-          group: resolvedGroup,
-          headers: headers.isEmpty
-              ? const {}
-              : Map<String, String>.unmodifiable(headers),
-          searchKey:
-              '${name.toLowerCase()} ${resolvedGroup.toLowerCase()} $number',
-        ),
-      );
-      attrs = <String, String>{};
-      title = '';
-      headers = <String, String>{};
+      continue;
     }
+
+    final url = raw.substring(lineStart, lineEnd);
+    final name = title.isNotEmpty
+        ? title
+        : (tvgName.isNotEmpty ? tvgName : url);
+    final parsedNumber = tvgChno.isNotEmpty ? int.tryParse(tvgChno) : null;
+    final number = (parsedNumber != null && parsedNumber > 0)
+        ? parsedNumber
+        : out.length + 1;
+    final resolvedGroup = groupTitle.isNotEmpty ? groupTitle : 'Other';
+
+    out.add(
+      Channel(
+        id: tvgId.isNotEmpty ? tvgId : fnv1a(url),
+        number: number,
+        name: name,
+        url: url,
+        logo: tvgLogo.isNotEmpty ? tvgLogo : null,
+        group: resolvedGroup,
+        headers: headers == null
+            ? const {}
+            : Map<String, String>.unmodifiable(headers),
+        searchKey:
+            '${name.toLowerCase()} ${resolvedGroup.toLowerCase()} $number',
+      ),
+    );
+
+    tvgId = '';
+    tvgName = '';
+    tvgLogo = '';
+    tvgChno = '';
+    groupTitle = '';
+    title = '';
+    headers = null;
   }
 
   return _dedupeIds(out);
@@ -89,22 +177,20 @@ PlaylistData parsePlaylist(String raw) {
   return PlaylistData.fromChannels(parseM3u(raw));
 }
 
-int _findTitleComma(String line) {
-  var inQuotes = false;
-  for (var i = 7; i < line.length; i++) {
-    final code = line.codeUnitAt(i);
-    if (code == 0x22) {
-      inQuotes = !inQuotes;
-    } else if (code == 0x2C && !inQuotes) {
-      return i;
-    }
-  }
-  return -1;
-}
-
 List<Channel> _dedupeIds(List<Channel> channels) {
   final seen = <String>{};
   final counters = <String, int>{};
+  var hasDupes = false;
+
+  for (var i = 0; i < channels.length; i++) {
+    if (!seen.add(channels[i].id)) {
+      hasDupes = true;
+      break;
+    }
+  }
+  if (!hasDupes) return channels;
+
+  seen.clear();
   final result = List<Channel>.filled(
     channels.length,
     const Channel(id: '', number: 0, name: '', url: ''),
