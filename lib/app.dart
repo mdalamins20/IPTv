@@ -8,11 +8,7 @@ class IptvApp extends StatelessWidget {
     return const MaterialApp(
       title: 'iptv',
       debugShowCheckedModeBanner: false,
-      home: Scaffold(
-        body: Center(
-          child: Text('iptv'),
-        ),
-      ),
+      home: Scaffold(body: Center(child: Text('iptv'))),
     );
   }
 }
