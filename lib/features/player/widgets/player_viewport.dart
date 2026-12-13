@@ -150,15 +150,28 @@ class _PlayerViewportState extends State<PlayerViewport> {
                   ),
                 ),
               ),
-            if (widget.playerState.showBufferingBar)
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 0,
-                child: LinearProgressIndicator(
-                  minHeight: 2,
-                  color: s.primary,
-                  backgroundColor: InkColors.playerTransparent,
+            if (widget.playerState.showBufferingBar &&
+                widget.playerState.errorMessage == null)
+              IgnorePointer(
+                child: Center(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: InkColors.playerScrim,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: s.outlineVariant),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(Spacing.md),
+                      child: SizedBox(
+                        width: 32,
+                        height: 32,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 3,
+                          color: s.primary,
+                        ),
+                      ),
+                    ),
+                  ),
                 ),
               ),
             if (widget.playerState.errorMessage != null && !widget.isInPip)
