@@ -202,10 +202,37 @@ class _TopBar extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    Text(
-                      AppStrings.channelNumberLabel(channel.number),
-                      style: t.labelMedium?.copyWith(
-                        color: InkColors.playerOnOverlayMuted,
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(
+                        minWidth: 24,
+                        minHeight: 22,
+                      ),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: InkColors.playerButtonSurface,
+                          borderRadius: BorderRadius.circular(Radii.chip),
+                          border: Border.all(
+                            color: InkColors.playerOnOverlay.withValues(
+                              alpha: 0.24,
+                            ),
+                          ),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: Spacing.xs + 3,
+                            vertical: 1,
+                          ),
+                          child: Center(
+                            widthFactor: 1,
+                            child: Text(
+                              AppStrings.channelNumberLabel(channel.number),
+                              style: t.labelMedium?.copyWith(
+                                color: InkColors.playerOnOverlay,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
                     ),
                     const SizedBox(width: Spacing.sm),

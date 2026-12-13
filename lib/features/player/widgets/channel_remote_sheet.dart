@@ -174,7 +174,7 @@ class _ChannelRemoteBodyState extends State<_ChannelRemoteBody> {
                         child: Row(
                           children: [
                             Text(
-                              _digits.isEmpty ? '---' : _digits.padLeft(3, '0'),
+                              _digits.isEmpty ? '—' : _digits,
                               style: t.titleLarge?.copyWith(
                                 fontFeatures: const [
                                   FontFeature.tabularFigures(),

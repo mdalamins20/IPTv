@@ -287,7 +287,7 @@ void main() {
       // Digit jump '2' shows overlay then tunes to Sports Two after 1.5 s.
       await tester.sendKeyEvent(LogicalKeyboardKey.digit2);
       await tester.pump();
-      expect(find.text('002'), findsWidgets);
+      expect(find.text('2'), findsWidgets);
 
       await tester.pump(const Duration(milliseconds: 1600));
       expect(find.text('Sports Two'), findsOneWidget);

@@ -145,8 +145,7 @@ abstract final class AppStrings {
       'streams they cannot verify.';
 
   // Helpers
-  static String channelNumberLabel(int number) =>
-      number.toString().padLeft(3, '0');
+  static String channelNumberLabel(int number) => number.toString();
 
   static String channelSemantics(int number, String name) =>
       'Channel $number, $name';

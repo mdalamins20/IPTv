@@ -224,20 +224,29 @@ class ChannelNumberBadge extends StatelessWidget {
     final s = Theme.of(context).colorScheme;
     final t = Theme.of(context).textTheme;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: s.surface.withValues(alpha: 0.88),
-        borderRadius: BorderRadius.circular(Spacing.xs + 2),
-        border: Border.all(color: s.outlineVariant),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: Spacing.xs + 2,
-          vertical: 2,
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: s.surface.withValues(alpha: 0.92),
+          borderRadius: BorderRadius.circular(Radii.chip),
+          border: Border.all(color: s.outlineVariant),
         ),
-        child: Text(
-          AppStrings.channelNumberLabel(number),
-          style: t.labelMedium,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: Spacing.xs + 3,
+            vertical: 2,
+          ),
+          child: Center(
+            widthFactor: 1,
+            child: Text(
+              AppStrings.channelNumberLabel(number),
+              style: t.labelMedium?.copyWith(
+                color: s.onSurface,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
         ),
       ),
     );

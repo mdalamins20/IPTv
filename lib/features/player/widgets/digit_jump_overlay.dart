@@ -30,7 +30,7 @@ class DigitJumpOverlay extends StatelessWidget {
                 vertical: Spacing.md,
               ),
               child: Text(
-                digits.padLeft(3, '0'),
+                digits,
                 style: Theme.of(context).textTheme.titleLarge?.copyWith(
                   fontSize: 40,
                   height: 1.2,

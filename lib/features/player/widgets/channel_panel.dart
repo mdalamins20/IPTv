@@ -135,12 +135,36 @@ class _ChannelPanelRowState extends State<_ChannelPanelRow> {
             padding: const EdgeInsets.symmetric(horizontal: Spacing.lg),
             child: Row(
               children: [
-                SizedBox(
-                  width: 36,
-                  child: Text(
-                    AppStrings.channelNumberLabel(channel.number),
-                    style: t.labelMedium?.copyWith(
-                      color: widget.isActive ? s.primary : s.onSurfaceVariant,
+                ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    minWidth: 28,
+                    minHeight: 24,
+                  ),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: widget.isActive
+                          ? s.primary.withValues(alpha: 0.16)
+                          : s.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(Radii.chip),
+                      border: Border.all(
+                        color: widget.isActive ? s.primary : s.outlineVariant,
+                      ),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: Spacing.xs + 3,
+                        vertical: 2,
+                      ),
+                      child: Center(
+                        widthFactor: 1,
+                        child: Text(
+                          AppStrings.channelNumberLabel(channel.number),
+                          style: t.labelMedium?.copyWith(
+                            color: widget.isActive ? s.primary : s.onSurface,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
                     ),
                   ),
                 ),
