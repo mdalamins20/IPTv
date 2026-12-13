@@ -5,6 +5,10 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
 
 jobs:
   analyze-and-test:
@@ -22,9 +26,50 @@ jobs:
       - run: flutter analyze
       - run: flutter test
 
+  prepare-version:
+    name: Compute Release Version
+    needs: analyze-and-test
+    runs-on: ubuntu-latest
+    outputs:
+      build_name: ${{ steps.ver.outputs.build_name }}
+      build_number: ${{ steps.ver.outputs.build_number }}
+      version_display: ${{ steps.ver.outputs.version_display }}
+      tag_name: ${{ steps.ver.outputs.tag_name }}
+      file_version: ${{ steps.ver.outputs.file_version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Compute YYYY.MM.DD+N version (Asia/Dhaka)
+        id: ver
+        run: |
+          git fetch --tags --force
+          DATE=$(TZ='Asia/Dhaka' date +'%Y.%m.%d')
+          SHORT_DATE=$(TZ='Asia/Dhaka' date +'%y%m%d')
+          MAX_N=0
+          for tag in $(git tag -l "v${DATE}*"); do
+            if [[ "$tag" =~ ^v${DATE}\+([0-9]+)$ ]]; then
+              N="${BASH_REMATCH[1]}"
+              if (( N > MAX_N )); then MAX_N=$N; fi
+            elif [[ "$tag" == "v${DATE}" ]]; then
+              if (( 1 > MAX_N )); then MAX_N=1; fi
+            fi
+          done
+          NEXT_N=$((MAX_N + 1))
+          BUILD_NUMBER="${SHORT_DATE}$(printf '%02d' "$NEXT_N")"
+          VERSION_DISPLAY="${DATE}+${NEXT_N}"
+          TAG_NAME="v${VERSION_DISPLAY}"
+          FILE_VERSION="${DATE}.${NEXT_N}"
+          echo "build_name=${DATE}" >> "$GITHUB_OUTPUT"
+          echo "build_number=${BUILD_NUMBER}" >> "$GITHUB_OUTPUT"
+          echo "version_display=${VERSION_DISPLAY}" >> "$GITHUB_OUTPUT"
+          echo "tag_name=${TAG_NAME}" >> "$GITHUB_OUTPUT"
+          echo "file_version=${FILE_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "Release version: ${VERSION_DISPLAY} (buildNumber=${BUILD_NUMBER}, tag=${TAG_NAME})"
+
   build-android:
     name: Build Android APK
-    needs: analyze-and-test
+    needs: prepare-version
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -38,15 +83,26 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter build apk --release --split-per-abi
+      - run: |
+          flutter build apk --release --split-per-abi \
+            --build-name=${{ needs.prepare-version.outputs.build_name }} \
+            --build-number=${{ needs.prepare-version.outputs.build_number }} \
+            --dart-define=APP_VERSION=${{ needs.prepare-version.outputs.version_display }}
+      - name: Package versioned APKs
+        run: |
+          mkdir -p release-assets
+          VER="${{ needs.prepare-version.outputs.file_version }}"
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "release-assets/iptv-${VER}-android-arm64-v8a.apk"
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk "release-assets/iptv-${VER}-android-armeabi-v7a.apk"
+          cp build/app/outputs/flutter-apk/app-x86_64-release.apk "release-assets/iptv-${VER}-android-x86_64.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: iptv-android-apks
-          path: build/app/outputs/flutter-apk/*.apk
+          path: release-assets/*.apk
 
   build-linux:
     name: Build Linux
-    needs: analyze-and-test
+    needs: prepare-version
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -60,15 +116,23 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter build linux --release
+      - run: |
+          flutter build linux --release \
+            --build-name=${{ needs.prepare-version.outputs.build_name }} \
+            --build-number=${{ needs.prepare-version.outputs.build_number }} \
+            --dart-define=APP_VERSION=${{ needs.prepare-version.outputs.version_display }}
+      - name: Archive Linux bundle
+        run: |
+          mkdir -p release-assets
+          tar -czf "release-assets/iptv-${{ needs.prepare-version.outputs.file_version }}-linux-x64.tar.gz" -C build/linux/x64/release bundle
       - uses: actions/upload-artifact@v4
         with:
           name: iptv-linux-bundle
-          path: build/linux/x64/release/bundle
+          path: release-assets/*.tar.gz
 
   build-macos:
     name: Build macOS
-    needs: analyze-and-test
+    needs: prepare-version
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -78,15 +142,52 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter build macos --release
+      - run: |
+          flutter build macos --release \
+            --build-name=${{ needs.prepare-version.outputs.build_name }} \
+            --build-number=${{ needs.prepare-version.outputs.build_number }} \
+            --dart-define=APP_VERSION=${{ needs.prepare-version.outputs.version_display }}
+      - name: Archive macOS app
+        run: |
+          mkdir -p release-assets
+          ditto -c -k --sequesterRsrc --keepParent build/macos/Build/Products/Release/iptv.app "release-assets/iptv-${{ needs.prepare-version.outputs.file_version }}-macos.zip"
       - uses: actions/upload-artifact@v4
         with:
           name: iptv-macos-app
-          path: build/macos/Build/Products/Release/iptv.app
+          path: release-assets/*.zip
+
+  build-windows:
+    name: Build Windows
+    needs: prepare-version
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.47.8'
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Build Windows release
+        shell: pwsh
+        run: |
+          flutter build windows --release `
+            --build-name=${{ needs.prepare-version.outputs.build_name }} `
+            --build-number=${{ needs.prepare-version.outputs.build_number }} `
+            --dart-define=APP_VERSION=${{ needs.prepare-version.outputs.version_display }}
+      - name: Archive Windows bundle
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path release-assets | Out-Null
+          Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath "release-assets/iptv-${{ needs.prepare-version.outputs.file_version }}-windows-x64.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iptv-windows-bundle
+          path: release-assets/*.zip
 
   build-ios:
     name: Build iOS (no codesign)
-    needs: analyze-and-test
+    needs: prepare-version
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
@@ -96,4 +197,32 @@ jobs:
           channel: stable
           cache: true
       - run: flutter pub get
-      - run: flutter build ios --release --no-codesign
+      - run: |
+          flutter build ios --release --no-codesign \
+            --build-name=${{ needs.prepare-version.outputs.build_name }} \
+            --build-number=${{ needs.prepare-version.outputs.build_number }} \
+            --dart-define=APP_VERSION=${{ needs.prepare-version.outputs.version_display }}
+
+  release:
+    name: Publish GitHub Release
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+    needs:
+      - prepare-version
+      - build-android
+      - build-linux
+      - build-macos
+      - build-windows
+      - build-ios
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: all-artifacts
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.prepare-version.outputs.tag_name }}
+          name: iptv ${{ needs.prepare-version.outputs.version_display }}
+          generate_release_notes: true
+          make_latest: true
+          files: all-artifacts/*

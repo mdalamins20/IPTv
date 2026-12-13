@@ -3,8 +3,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/strings.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/widgets/update_banner.dart';
+import '../../data/app_version.dart';
 import '../../data/playlist_repository.dart';
 import '../../data/prefs_repository.dart';
+import '../../data/update_repository.dart';
 import 'widgets/settings_widgets.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -54,6 +57,7 @@ class SettingsScreen extends ConsumerWidget {
     final recentCount = ref.watch(recentsProvider.select((s) => s.length));
     final isSyncing = ref.watch(playlistSyncingProvider);
     final lastSync = ref.watch(lastPlaylistSyncProvider);
+    final updateState = ref.watch(updateCheckProvider);
     final t = Theme.of(context).textTheme;
 
     return FocusTraversalGroup(
@@ -179,7 +183,38 @@ class SettingsScreen extends ConsumerWidget {
                   children: [
                     const SettingsRow(
                       title: AppStrings.version,
-                      trailingText: AppStrings.appVersion,
+                      trailingText: kCurrentAppVersion,
+                    ),
+                    const Divider(),
+                    SettingsRow(
+                      title: AppStrings.checkForUpdates,
+                      subtitle: AppStrings.checkForUpdatesSubtitle,
+                      trailingText: updateState.checking
+                          ? AppStrings.checkingUpdates
+                          : (updateState.available != null
+                                ? updateState.available!.version.raw
+                                : (updateState.checkedOnce
+                                      ? AppStrings.upToDate
+                                      : null)),
+                      enabled: !updateState.checking,
+                      showChevron: updateState.available != null,
+                      onTap: () async {
+                        final release = await ref
+                            .read(updateCheckProvider.notifier)
+                            .checkNow();
+                        if (!context.mounted) return;
+                        if (release != null) {
+                          await showUpdateDialog(context, release);
+                        } else {
+                          ScaffoldMessenger.of(context)
+                            ..hideCurrentSnackBar()
+                            ..showSnackBar(
+                              const SnackBar(
+                                content: Text(AppStrings.upToDate),
+                              ),
+                            );
+                        }
+                      },
                     ),
                     const Divider(),
                     const SettingsRow(
@@ -194,7 +229,7 @@ class SettingsScreen extends ConsumerWidget {
                       onTap: () => showLicensePage(
                         context: context,
                         applicationName: AppStrings.appName,
-                        applicationVersion: AppStrings.appVersion,
+                        applicationVersion: kCurrentAppVersion,
                       ),
                     ),
                     const Divider(),

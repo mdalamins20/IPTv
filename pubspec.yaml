@@ -2,7 +2,7 @@ name: iptv
 description: "A free, open-source live TV player built with Flutter."
 publish_to: 'none'
 
-version: 1.0.0+1
+version: 2026.12.13+1
 
 environment:
   sdk: ^3.13.7
@@ -22,6 +22,7 @@ dependencies:
   window_manager: ^0.5.1
   http: ^1.7.0
   path_provider: ^2.1.6
+  url_launcher: ^6.3.3
 
 dev_dependencies:
   flutter_launcher_icons: ^0.14.4

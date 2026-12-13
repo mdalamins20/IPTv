@@ -1,6 +1,5 @@
 abstract final class AppStrings {
   static const appName = 'iptv';
-  static const appVersion = '1.0.0';
 
   // Navigation
   static const navChannels = 'Channels';
@@ -88,6 +87,16 @@ abstract final class AppStrings {
       'This clears your Continue watching list.';
   static const about = 'About';
   static const version = 'Version';
+  static const checkForUpdates = 'Check for updates';
+  static const checkForUpdatesSubtitle =
+      'Check GitHub Releases for a newer app version.';
+  static const checkingUpdates = 'Checking…';
+  static const upToDate = 'Up to date';
+  static const updateAvailableBody =
+      'A newer build is ready on GitHub Releases.';
+  static const download = 'Download';
+  static const downloadUpdate = 'Download update';
+  static const later = 'Later';
   static const license = 'License';
   static const mitLicense = 'MIT License';
   static const openSourceLicenses = 'Open-source licenses';
@@ -108,6 +117,9 @@ abstract final class AppStrings {
 
   static String channelSemantics(int number, String name) =>
       'Channel $number, $name';
+
+  static String updateAvailableTitle(String version) =>
+      'Update available ($version)';
 
   static String lastUpdatedLabel(DateTime? syncedAt) {
     if (syncedAt == null) return playlistSourceBundled;

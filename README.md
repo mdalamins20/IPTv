@@ -95,6 +95,16 @@ flutter build ios --release --no-codesign
 flutter build windows --release
 ```
 
+## Automatic versioned releases & in-app updates
+
+Every push to `main` (or manual **Run workflow** trigger) automatically builds and publishes a **GitHub Release** with a date-based version (`YYYY.MM.DD+N`, Asia/Dhaka timezone):
+
+- First build of the day: `2026.12.13+1` (tag `v2026.12.13+1`)
+- Subsequent builds on the same day: `2026.12.13+2`, `2026.12.13+3`, …
+- Next day resets automatically to `2026.12.14+1`
+
+Release artifacts for **Android APKs, Linux, macOS, and Windows** are published directly to [GitHub Releases](https://github.com/mdalamins20/IPTv/releases). The app checks GitHub Releases automatically in the background (with a rate-limit-free redirect fallback) and shows an **Update available** banner + **Settings → About → Check for updates**.
+
 ## Testing & verification
 
 ```bash
