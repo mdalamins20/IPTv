@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
+import '../../core/strings.dart';
+
 /// Abstraction over media_kit so playback state, retries, and shortcuts are
 /// testable without initializing native libmpv in headless widget tests.
 abstract class PlayerEngine {
@@ -22,7 +24,7 @@ abstract class PlayerEngine {
 class MediaKitPlayerEngine implements PlayerEngine {
   MediaKitPlayerEngine()
     : _player = Player(
-        configuration: const PlayerConfiguration(title: 'iptv'),
+        configuration: const PlayerConfiguration(title: AppStrings.appName),
       ) {
     _videoController = VideoController(_player);
   }

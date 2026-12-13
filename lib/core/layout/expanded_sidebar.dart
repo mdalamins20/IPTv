@@ -5,6 +5,7 @@ import '../../data/playlist_repository.dart';
 import '../../features/channels/channels_providers.dart';
 import '../strings.dart';
 import '../theme/tokens.dart';
+import '../widgets/focus_ring.dart';
 import 'breakpoints.dart';
 
 class ExpandedSidebar extends ConsumerWidget {
@@ -115,9 +116,7 @@ class ExpandedSidebar extends ConsumerWidget {
                       ref
                           .read(selectedGroupProvider.notifier)
                           .select(isAll ? null : name);
-                      if (selectedIndex != 0) {
-                        onSelectTab(0);
-                      }
+                      if (selectedIndex != 0) onSelectTab(0);
                     },
                   );
                 },
@@ -130,7 +129,7 @@ class ExpandedSidebar extends ConsumerWidget {
   }
 }
 
-class _SidebarNavTile extends StatelessWidget {
+class _SidebarNavTile extends StatefulWidget {
   const _SidebarNavTile({
     required this.icon,
     required this.selectedIcon,
@@ -146,39 +145,57 @@ class _SidebarNavTile extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  State<_SidebarNavTile> createState() => _SidebarNavTileState();
+}
+
+class _SidebarNavTileState extends State<_SidebarNavTile> {
+  bool _focused = false;
+
+  @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
     final t = Theme.of(context).textTheme;
 
-    return Material(
-      color: selected ? s.primary.withValues(alpha: 0.14) : Colors.transparent,
-      borderRadius: BorderRadius.circular(Radii.card),
-      child: InkWell(
-        onTap: onTap,
+    return FocusRing(
+      focused: _focused,
+      radius: Radii.card,
+      child: Material(
+        color: widget.selected
+            ? s.primary.withValues(alpha: 0.14)
+            : Colors.transparent,
         borderRadius: BorderRadius.circular(Radii.card),
-        child: Container(
-          constraints: const BoxConstraints(minHeight: 48),
-          padding: const EdgeInsets.symmetric(horizontal: Spacing.md),
-          child: Row(
-            children: [
-              Icon(
-                selected ? selectedIcon : icon,
-                size: 20,
-                color: selected ? s.primary : s.onSurfaceVariant,
-              ),
-              const SizedBox(width: Spacing.md),
-              Expanded(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: t.bodyMedium?.copyWith(
-                    color: selected ? s.primary : s.onSurface,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+        child: InkWell(
+          onTap: widget.onTap,
+          onFocusChange: (v) {
+            if (_focused != v) setState(() => _focused = v);
+          },
+          borderRadius: BorderRadius.circular(Radii.card),
+          child: Container(
+            constraints: const BoxConstraints(minHeight: 48),
+            padding: const EdgeInsets.symmetric(horizontal: Spacing.md),
+            child: Row(
+              children: [
+                Icon(
+                  widget.selected ? widget.selectedIcon : widget.icon,
+                  size: 20,
+                  color: widget.selected ? s.primary : s.onSurfaceVariant,
+                ),
+                const SizedBox(width: Spacing.md),
+                Expanded(
+                  child: Text(
+                    widget.label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: t.bodyMedium?.copyWith(
+                      color: widget.selected ? s.primary : s.onSurface,
+                      fontWeight: widget.selected
+                          ? FontWeight.w600
+                          : FontWeight.w400,
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -186,7 +203,7 @@ class _SidebarNavTile extends StatelessWidget {
   }
 }
 
-class _SidebarGroupTile extends StatelessWidget {
+class _SidebarGroupTile extends StatefulWidget {
   const _SidebarGroupTile({
     required this.name,
     required this.count,
@@ -200,51 +217,67 @@ class _SidebarGroupTile extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
+  State<_SidebarGroupTile> createState() => _SidebarGroupTileState();
+}
+
+class _SidebarGroupTileState extends State<_SidebarGroupTile> {
+  bool _focused = false;
+
+  @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
     final t = Theme.of(context).textTheme;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: Spacing.xs),
-      child: Material(
-        color: selected ? s.primary : Colors.transparent,
-        borderRadius: BorderRadius.circular(Radii.card),
-        child: InkWell(
-          onTap: onTap,
+      child: FocusRing(
+        focused: _focused,
+        radius: Radii.card,
+        child: Material(
+          color: widget.selected ? s.primary : Colors.transparent,
           borderRadius: BorderRadius.circular(Radii.card),
-          child: Container(
-            constraints: const BoxConstraints(minHeight: 40),
-            padding: const EdgeInsets.symmetric(
-              horizontal: Spacing.md,
-              vertical: Spacing.sm,
-            ),
-            child: Row(
-              children: [
-                if (selected) ...[
-                  Icon(Icons.check, size: 16, color: s.onPrimary),
-                  const SizedBox(width: Spacing.sm),
-                ],
-                Expanded(
-                  child: Text(
-                    name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: t.bodyMedium?.copyWith(
-                      color: selected ? s.onPrimary : s.onSurface,
-                      fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
+          child: InkWell(
+            onTap: widget.onTap,
+            onFocusChange: (v) {
+              if (_focused != v) setState(() => _focused = v);
+            },
+            borderRadius: BorderRadius.circular(Radii.card),
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 40),
+              padding: const EdgeInsets.symmetric(
+                horizontal: Spacing.md,
+                vertical: Spacing.sm,
+              ),
+              child: Row(
+                children: [
+                  if (widget.selected) ...[
+                    Icon(Icons.check, size: 16, color: s.onPrimary),
+                    const SizedBox(width: Spacing.sm),
+                  ],
+                  Expanded(
+                    child: Text(
+                      widget.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: t.bodyMedium?.copyWith(
+                        color: widget.selected ? s.onPrimary : s.onSurface,
+                        fontWeight: widget.selected
+                            ? FontWeight.w600
+                            : FontWeight.w400,
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: Spacing.sm),
-                Text(
-                  '$count',
-                  style: t.labelMedium?.copyWith(
-                    color: selected
-                        ? s.onPrimary.withValues(alpha: 0.85)
-                        : s.onSurfaceVariant,
+                  const SizedBox(width: Spacing.sm),
+                  Text(
+                    '${widget.count}',
+                    style: t.labelMedium?.copyWith(
+                      color: widget.selected
+                          ? s.onPrimary.withValues(alpha: 0.85)
+                          : s.onSurfaceVariant,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
         ),

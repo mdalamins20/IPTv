@@ -40,7 +40,23 @@ class ChannelCardTile extends ConsumerWidget {
       onTap: onTap,
       onToggleFavorite: () {
         HapticFeedback.selectionClick();
+        final adding = !isFavorite;
         ref.read(favoritesProvider.notifier).toggle(channel.id);
+        final messenger = ScaffoldMessenger.maybeOf(context);
+        if (messenger != null) {
+          messenger
+            ..hideCurrentSnackBar()
+            ..showSnackBar(
+              SnackBar(
+                duration: const Duration(milliseconds: 1400),
+                content: Text(
+                  adding
+                      ? AppStrings.addedToFavorites
+                      : AppStrings.removedFromFavorites,
+                ),
+              ),
+            );
+        }
       },
     );
   }

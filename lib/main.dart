@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/window_manager.dart';
 
 import 'app.dart';
+import 'core/strings.dart';
 import 'data/prefs_repository.dart';
 
 Future<void> main() async {
@@ -25,7 +26,7 @@ Future<void> main() async {
       size: Size(1200, 760),
       minimumSize: Size(480, 640),
       center: true,
-      title: 'iptv',
+      title: AppStrings.appName,
     );
     await windowManager.waitUntilReadyToShow(windowOptions, () async {
       await windowManager.show();

@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 
 import '../../../core/strings.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/focus_ring.dart';
 import '../../../core/widgets/tally_dot.dart';
 import '../../../data/channel.dart';
 
-const double _kChannelRowExtent = 56;
+const double _kChannelRowExtent = 60;
 
 class ChannelListPanel extends StatefulWidget {
   const ChannelListPanel({
@@ -81,63 +82,100 @@ class _ChannelListPanelState extends State<ChannelListPanel> {
             itemCount: widget.channels.length,
             itemBuilder: (context, index) {
               final channel = widget.channels[index];
-              final isActive = channel.id == widget.activeChannelId;
-
-              return Material(
-                color: isActive
-                    ? s.primary.withValues(alpha: 0.14)
-                    : Colors.transparent,
-                child: InkWell(
-                  onTap: () => widget.onSelect(channel),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: Spacing.lg),
-                    child: Row(
-                      children: [
-                        SizedBox(
-                          width: 36,
-                          child: Text(
-                            AppStrings.channelNumberLabel(channel.number),
-                            style: t.labelMedium?.copyWith(
-                              color: isActive ? s.primary : s.onSurfaceVariant,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: Spacing.sm),
-                        if (isActive) const TallyDot(),
-                        Expanded(
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                channel.name,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: t.bodyMedium?.copyWith(
-                                  color: isActive ? s.primary : s.onSurface,
-                                  fontWeight: isActive
-                                      ? FontWeight.w600
-                                      : FontWeight.w400,
-                                ),
-                              ),
-                              Text(
-                                channel.group,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: t.bodySmall,
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
+              return _ChannelPanelRow(
+                channel: channel,
+                isActive: channel.id == widget.activeChannelId,
+                onTap: () => widget.onSelect(channel),
               );
             },
           ),
         ),
       ],
+    );
+  }
+}
+
+class _ChannelPanelRow extends StatefulWidget {
+  const _ChannelPanelRow({
+    required this.channel,
+    required this.isActive,
+    required this.onTap,
+  });
+
+  final Channel channel;
+  final bool isActive;
+  final VoidCallback onTap;
+
+  @override
+  State<_ChannelPanelRow> createState() => _ChannelPanelRowState();
+}
+
+class _ChannelPanelRowState extends State<_ChannelPanelRow> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    final t = Theme.of(context).textTheme;
+    final channel = widget.channel;
+
+    return FocusRing(
+      focused: _focused,
+      radius: Radii.card,
+      child: Material(
+        color: widget.isActive
+            ? s.primary.withValues(alpha: 0.14)
+            : Colors.transparent,
+        child: InkWell(
+          onTap: widget.onTap,
+          onFocusChange: (v) {
+            if (_focused != v) setState(() => _focused = v);
+          },
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: Spacing.lg),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 36,
+                  child: Text(
+                    AppStrings.channelNumberLabel(channel.number),
+                    style: t.labelMedium?.copyWith(
+                      color: widget.isActive ? s.primary : s.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: Spacing.sm),
+                if (widget.isActive) const TallyDot(),
+                Expanded(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        channel.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.bodyMedium?.copyWith(
+                          color: widget.isActive ? s.primary : s.onSurface,
+                          fontWeight: widget.isActive
+                              ? FontWeight.w600
+                              : FontWeight.w400,
+                        ),
+                      ),
+                      Text(
+                        channel.group,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: t.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

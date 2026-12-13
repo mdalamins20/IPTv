@@ -75,17 +75,21 @@ class _ChannelsScreenState extends ConsumerState<ChannelsScreen> {
         const SingleActivator(LogicalKeyboardKey.keyK, meta: true):
             _focusSearch,
       },
-      child: FocusTraversalGroup(
-        policy: ReadingOrderTraversalPolicy(),
-        child: playlistAsync.when(
-          loading: () => const ChannelSkeletonGrid(),
-          error: (error, _) => ErrorStateView(
-            title: AppStrings.playlistErrorTitle,
-            detail: error.toString(),
-            primaryLabel: AppStrings.tryAgain,
-            onPrimary: () => ref.read(playlistProvider.notifier).reload(),
+      child: Focus(
+        autofocus: true,
+        skipTraversal: true,
+        child: FocusTraversalGroup(
+          policy: ReadingOrderTraversalPolicy(),
+          child: playlistAsync.when(
+            loading: () => const ChannelSkeletonGrid(),
+            error: (error, _) => ErrorStateView(
+              title: AppStrings.playlistErrorTitle,
+              detail: error.toString(),
+              primaryLabel: AppStrings.tryAgain,
+              onPrimary: () => ref.read(playlistProvider.notifier).reload(),
+            ),
+            data: (playlist) => _buildContent(context, playlist),
           ),
-          data: (playlist) => _buildContent(context, playlist),
         ),
       ),
     );

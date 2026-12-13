@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/strings.dart';
 import '../../core/theme/tokens.dart';
 import '../../data/prefs_repository.dart';
+import 'widgets/settings_widgets.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -63,9 +64,9 @@ class SettingsScreen extends ConsumerWidget {
             children: [
               Text(AppStrings.navSettings, style: t.titleLarge),
               const SizedBox(height: Spacing.xl),
-              const _SectionHeading(title: AppStrings.appearance),
+              const SettingsSectionHeading(title: AppStrings.appearance),
               const SizedBox(height: Spacing.sm),
-              _SettingsPanel(
+              SettingsPanel(
                 child: Padding(
                   padding: const EdgeInsets.all(Spacing.lg),
                   child: Column(
@@ -103,12 +104,12 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: Spacing.xl),
-              const _SectionHeading(title: AppStrings.dataSection),
+              const SettingsSectionHeading(title: AppStrings.dataSection),
               const SizedBox(height: Spacing.sm),
-              _SettingsPanel(
+              SettingsPanel(
                 child: Column(
                   children: [
-                    _SettingsRow(
+                    SettingsRow(
                       title: AppStrings.clearFavorites,
                       subtitle: AppStrings.clearFavoritesSubtitle,
                       trailingText: '$favoriteCount',
@@ -123,7 +124,7 @@ class SettingsScreen extends ConsumerWidget {
                       ),
                     ),
                     const Divider(),
-                    _SettingsRow(
+                    SettingsRow(
                       title: AppStrings.clearRecents,
                       subtitle: AppStrings.clearRecentsSubtitle,
                       trailingText: '$recentCount',
@@ -141,22 +142,22 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: Spacing.xl),
-              const _SectionHeading(title: AppStrings.about),
+              const SettingsSectionHeading(title: AppStrings.about),
               const SizedBox(height: Spacing.sm),
-              _SettingsPanel(
+              SettingsPanel(
                 child: Column(
                   children: [
-                    const _SettingsRow(
+                    const SettingsRow(
                       title: AppStrings.version,
                       trailingText: AppStrings.appVersion,
                     ),
                     const Divider(),
-                    const _SettingsRow(
+                    const SettingsRow(
                       title: AppStrings.license,
                       trailingText: AppStrings.mitLicense,
                     ),
                     const Divider(),
-                    _SettingsRow(
+                    SettingsRow(
                       title: AppStrings.openSourceLicenses,
                       subtitle: AppStrings.openSourceLicensesSubtitle,
                       showChevron: true,
@@ -182,106 +183,6 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ),
               const SizedBox(height: Spacing.xxl),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SectionHeading extends StatelessWidget {
-  const _SectionHeading({required this.title});
-
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(title, style: Theme.of(context).textTheme.titleMedium);
-  }
-}
-
-class _SettingsPanel extends StatelessWidget {
-  const _SettingsPanel({required this.child});
-
-  final Widget child;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Theme.of(context).colorScheme;
-    return Material(
-      color: s.surface,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(Radii.card),
-        side: BorderSide(color: s.outlineVariant),
-      ),
-      child: child,
-    );
-  }
-}
-
-class _SettingsRow extends StatelessWidget {
-  const _SettingsRow({
-    required this.title,
-    this.subtitle,
-    this.trailingText,
-    this.showChevron = false,
-    this.enabled = true,
-    this.onTap,
-  });
-
-  final String title;
-  final String? subtitle;
-  final String? trailingText;
-  final bool showChevron;
-  final bool enabled;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Theme.of(context).colorScheme;
-    final t = Theme.of(context).textTheme;
-    final interactive = onTap != null && enabled;
-    final titleColor = interactive || onTap == null
-        ? s.onSurface
-        : s.onSurfaceVariant;
-
-    return InkWell(
-      onTap: interactive ? onTap : null,
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 56),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: Spacing.lg,
-            vertical: Spacing.md,
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      title,
-                      style: t.bodyMedium?.copyWith(color: titleColor),
-                    ),
-                    if (subtitle != null) ...[
-                      const SizedBox(height: 2),
-                      Text(subtitle!, style: t.bodySmall),
-                    ],
-                  ],
-                ),
-              ),
-              if (trailingText != null) ...[
-                const SizedBox(width: Spacing.md),
-                Text(trailingText!, style: t.labelMedium),
-              ],
-              if (showChevron) ...[
-                const SizedBox(width: Spacing.sm),
-                Icon(Icons.chevron_right, size: 20, color: s.onSurfaceVariant),
-              ],
             ],
           ),
         ),

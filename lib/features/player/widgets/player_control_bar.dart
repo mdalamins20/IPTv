@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/strings.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/focus_ring.dart';
 
 class PlayerBottomBar extends StatelessWidget {
   const PlayerBottomBar({
@@ -37,6 +38,7 @@ class PlayerBottomBar extends StatelessWidget {
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
     final t = Theme.of(context).textTheme;
+    final narrow = MediaQuery.sizeOf(context).width < 440;
 
     return Padding(
       padding: const EdgeInsets.symmetric(
@@ -72,8 +74,7 @@ class PlayerBottomBar extends StatelessWidget {
                 ),
               ),
             ),
-          ] else
-            const SizedBox(width: 48),
+          ],
           const Spacer(),
           CircleControlButton(
             icon: Icons.skip_previous,
@@ -106,29 +107,38 @@ class PlayerBottomBar extends StatelessWidget {
             ),
             const SizedBox(width: Spacing.sm),
           ],
-          OutlinedButton.icon(
-            onPressed: onOpenChannels,
-            style: OutlinedButton.styleFrom(
-              foregroundColor: InkColors.playerOnOverlay,
-              backgroundColor: InkColors.playerButtonSurface,
-              side: BorderSide(
-                color: InkColors.playerOnOverlay.withValues(alpha: 0.28),
+          if (narrow)
+            CircleControlButton(
+              icon: Icons.list,
+              tooltip: AppStrings.channelsPanel,
+              onPressed: onOpenChannels,
+            )
+          else
+            OutlinedButton.icon(
+              onPressed: onOpenChannels,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: InkColors.playerOnOverlay,
+                backgroundColor: InkColors.playerButtonSurface,
+                side: BorderSide(
+                  color: InkColors.playerOnOverlay.withValues(alpha: 0.28),
+                ),
+                shape: const StadiumBorder(),
               ),
-              shape: const StadiumBorder(),
+              icon: const Icon(Icons.list, size: 18),
+              label: Text(
+                AppStrings.channelsPanel,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: t.labelLarge?.copyWith(color: InkColors.playerOnOverlay),
+              ),
             ),
-            icon: const Icon(Icons.list, size: 18),
-            label: Text(
-              AppStrings.channelsPanel,
-              style: t.labelLarge?.copyWith(color: InkColors.playerOnOverlay),
-            ),
-          ),
         ],
       ),
     );
   }
 }
 
-class CircleControlButton extends StatelessWidget {
+class CircleControlButton extends StatefulWidget {
   const CircleControlButton({
     super.key,
     required this.icon,
@@ -147,25 +157,39 @@ class CircleControlButton extends StatelessWidget {
   final bool primary;
 
   @override
+  State<CircleControlButton> createState() => _CircleControlButtonState();
+}
+
+class _CircleControlButtonState extends State<CircleControlButton> {
+  bool _focused = false;
+
+  @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
 
     return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: primary ? s.primary : InkColors.playerButtonSurface,
-        shape: const CircleBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: onPressed,
-          customBorder: const CircleBorder(),
-          child: SizedBox(
-            width: size,
-            height: size,
-            child: Icon(
-              icon,
-              size: iconSize,
-              color: primary ? s.onPrimary : InkColors.playerOnOverlay,
+      message: widget.tooltip,
+      child: FocusRing(
+        focused: _focused,
+        radius: widget.size / 2,
+        child: Material(
+          color: widget.primary ? s.primary : InkColors.playerButtonSurface,
+          shape: const CircleBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: widget.onPressed,
+            onFocusChange: (v) {
+              if (_focused != v) setState(() => _focused = v);
+            },
+            customBorder: const CircleBorder(),
+            child: SizedBox(
+              width: widget.size,
+              height: widget.size,
+              child: Icon(
+                widget.icon,
+                size: widget.iconSize,
+                color: widget.primary ? s.onPrimary : InkColors.playerOnOverlay,
+              ),
             ),
           ),
         ),
