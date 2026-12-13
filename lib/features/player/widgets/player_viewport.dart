@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
@@ -8,6 +9,8 @@ import '../../../data/channel.dart';
 import '../player_controller.dart';
 import 'digit_jump_overlay.dart';
 import 'player_controls_overlay.dart';
+
+enum _SwipeGesture { none, volume, brightness }
 
 class PlayerViewport extends StatefulWidget {
   const PlayerViewport({
@@ -29,7 +32,10 @@ class PlayerViewport extends StatefulWidget {
     required this.onRetry,
     required this.onToggleMute,
     required this.onVolumeChanged,
+    required this.onBrightnessChanged,
     required this.onToggleFullscreen,
+    required this.onOpenSubtitles,
+    required this.onOpenQualitySettings,
     required this.onOpenChannels,
   });
 
@@ -50,7 +56,10 @@ class PlayerViewport extends StatefulWidget {
   final VoidCallback onRetry;
   final VoidCallback onToggleMute;
   final ValueChanged<double> onVolumeChanged;
+  final ValueChanged<double> onBrightnessChanged;
   final VoidCallback onToggleFullscreen;
+  final VoidCallback onOpenSubtitles;
+  final VoidCallback onOpenQualitySettings;
   final VoidCallback onOpenChannels;
 
   @override
@@ -58,32 +67,50 @@ class PlayerViewport extends StatefulWidget {
 }
 
 class _PlayerViewportState extends State<PlayerViewport> {
-  bool _draggingVolume = false;
+  _SwipeGesture _activeGesture = _SwipeGesture.none;
   double _dragVolume = 100;
+  double _dragBrightness = 1.0;
 
   void _onVerticalDragStart(DragStartDetails details, double width) {
-    if (widget.isDesktop || details.localPosition.dx < width / 2) return;
+    if (widget.isDesktop) return;
+    final isRightHalf = details.localPosition.dx >= width / 2;
     setState(() {
-      _draggingVolume = true;
+      _activeGesture = isRightHalf
+          ? _SwipeGesture.volume
+          : _SwipeGesture.brightness;
       _dragVolume = widget.playerState.isMuted ? 0 : widget.playerState.volume;
+      _dragBrightness = widget.playerState.brightness;
     });
   }
 
   void _onVerticalDragUpdate(DragUpdateDetails details) {
-    if (!_draggingVolume) return;
-    final next = (_dragVolume - details.delta.dy * 0.45).clamp(0.0, 100.0);
-    setState(() => _dragVolume = next);
-    widget.onVolumeChanged(next);
+    if (_activeGesture == _SwipeGesture.volume) {
+      final next = (_dragVolume - details.delta.dy * 0.45).clamp(0.0, 100.0);
+      setState(() => _dragVolume = next);
+      widget.onVolumeChanged(next);
+    } else if (_activeGesture == _SwipeGesture.brightness) {
+      final next = (_dragBrightness - details.delta.dy * 0.0045).clamp(
+        0.1,
+        1.0,
+      );
+      setState(() => _dragBrightness = next);
+      widget.onBrightnessChanged(next);
+    }
   }
 
   void _onVerticalDragEnd(DragEndDetails _) {
-    if (_draggingVolume) setState(() => _draggingVolume = false);
+    if (_activeGesture != _SwipeGesture.none) {
+      setState(() => _activeGesture = _SwipeGesture.none);
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
     final vc = widget.videoController;
+    final brightness = widget.playerState.brightness;
+    final useDimOverlay =
+        defaultTargetPlatform != TargetPlatform.android && brightness < 1.0;
 
     return LayoutBuilder(
       builder: (context, constraints) => MouseRegion(
@@ -114,6 +141,14 @@ class _PlayerViewportState extends State<PlayerViewport> {
                     )
                   : const ColoredBox(color: InkColors.playerCanvas),
             ),
+            if (useDimOverlay)
+              IgnorePointer(
+                child: ColoredBox(
+                  color: InkColors.playerCanvas.withValues(
+                    alpha: ((1.0 - brightness) * 0.72).clamp(0.0, 0.72),
+                  ),
+                ),
+              ),
             if (widget.playerState.showBufferingBar)
               Positioned(
                 left: 0,
@@ -148,6 +183,7 @@ class _PlayerViewportState extends State<PlayerViewport> {
               isMuted: widget.playerState.isMuted,
               isFullscreen: widget.isFullscreen,
               isDesktop: widget.isDesktop,
+              subtitlesEnabled: widget.playerState.hasSubtitlesEnabled,
               onBack: widget.onBack,
               onPrevious: widget.onPrevious,
               onPlayPause: widget.onPlayPause,
@@ -155,9 +191,22 @@ class _PlayerViewportState extends State<PlayerViewport> {
               onToggleMute: widget.onToggleMute,
               onVolumeChanged: widget.onVolumeChanged,
               onToggleFullscreen: widget.onToggleFullscreen,
+              onOpenSubtitles: widget.onOpenSubtitles,
+              onOpenQualitySettings: widget.onOpenQualitySettings,
               onOpenChannels: widget.onOpenChannels,
             ),
-            if (_draggingVolume) _VolumeSwipeIndicator(volume: _dragVolume),
+            if (_activeGesture == _SwipeGesture.volume)
+              _SwipeHudIndicator(
+                icon: _dragVolume.round() == 0
+                    ? Icons.volume_off_outlined
+                    : Icons.volume_up_outlined,
+                percent: _dragVolume.round(),
+              ),
+            if (_activeGesture == _SwipeGesture.brightness)
+              _SwipeHudIndicator(
+                icon: Icons.brightness_6_outlined,
+                percent: (_dragBrightness * 100).round(),
+              ),
             if (widget.digitBuffer.isNotEmpty)
               DigitJumpOverlay(digits: widget.digitBuffer),
           ],
@@ -167,15 +216,15 @@ class _PlayerViewportState extends State<PlayerViewport> {
   }
 }
 
-class _VolumeSwipeIndicator extends StatelessWidget {
-  const _VolumeSwipeIndicator({required this.volume});
+class _SwipeHudIndicator extends StatelessWidget {
+  const _SwipeHudIndicator({required this.icon, required this.percent});
 
-  final double volume;
+  final IconData icon;
+  final int percent;
 
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
-    final percent = volume.round();
 
     return IgnorePointer(
       child: Center(
@@ -193,13 +242,7 @@ class _VolumeSwipeIndicator extends StatelessWidget {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  percent == 0
-                      ? Icons.volume_off_outlined
-                      : Icons.volume_up_outlined,
-                  size: 20,
-                  color: InkColors.playerOnOverlay,
-                ),
+                Icon(icon, size: 20, color: InkColors.playerOnOverlay),
                 const SizedBox(width: Spacing.sm),
                 Text(
                   '$percent%',

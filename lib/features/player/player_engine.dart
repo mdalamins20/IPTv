@@ -4,20 +4,25 @@ import 'package:media_kit_video/media_kit_video.dart';
 
 import '../../core/strings.dart';
 
-/// Abstraction over media_kit so playback state, retries, and shortcuts are
-/// testable without initializing native libmpv in headless widget tests.
+/// Abstraction over media_kit so playback state, retries, tracks, and shortcuts
+/// are testable without initializing native libmpv in headless widget tests.
 abstract class PlayerEngine {
   VideoController? get videoController;
   Stream<bool> get playingStream;
   Stream<bool> get bufferingStream;
   Stream<double> get volumeStream;
   Stream<String> get errorStream;
+  Stream<Tracks> get tracksStream;
+  Stream<Track> get trackStream;
 
   Future<void> open(String url, {Map<String, String> httpHeaders = const {}});
   Future<void> playOrPause();
   Future<void> pause();
   Future<void> stop();
   Future<void> setVolume(double volume);
+  Future<void> setVideoTrack(VideoTrack track);
+  Future<void> setSubtitleTrack(SubtitleTrack track);
+  Future<void> setAudioTrack(AudioTrack track);
   Future<void> dispose();
 }
 
@@ -48,6 +53,12 @@ class MediaKitPlayerEngine implements PlayerEngine {
   Stream<String> get errorStream => _player.stream.error;
 
   @override
+  Stream<Tracks> get tracksStream => _player.stream.tracks;
+
+  @override
+  Stream<Track> get trackStream => _player.stream.track;
+
+  @override
   Future<void> open(String url, {Map<String, String> httpHeaders = const {}}) {
     return _player.open(
       Media(url, httpHeaders: httpHeaders.isEmpty ? null : httpHeaders),
@@ -65,6 +76,16 @@ class MediaKitPlayerEngine implements PlayerEngine {
 
   @override
   Future<void> setVolume(double volume) => _player.setVolume(volume);
+
+  @override
+  Future<void> setVideoTrack(VideoTrack track) => _player.setVideoTrack(track);
+
+  @override
+  Future<void> setSubtitleTrack(SubtitleTrack track) =>
+      _player.setSubtitleTrack(track);
+
+  @override
+  Future<void> setAudioTrack(AudioTrack track) => _player.setAudioTrack(track);
 
   @override
   Future<void> dispose() => _player.dispose();

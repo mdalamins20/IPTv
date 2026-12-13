@@ -5,6 +5,7 @@ import 'core/router.dart';
 import 'core/strings.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/tokens.dart';
+import 'core/widgets/forced_update_dialog.dart';
 import 'data/prefs_repository.dart';
 
 class IptvApp extends ConsumerWidget {
@@ -22,6 +23,9 @@ class IptvApp extends ConsumerWidget {
       darkTheme: buildTheme(darkScheme),
       themeMode: themeMode,
       routerConfig: router,
+      builder: (context, child) {
+        return ForcedUpdateGate(child: child ?? const SizedBox.shrink());
+      },
     );
   }
 }

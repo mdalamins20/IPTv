@@ -16,6 +16,7 @@ class PlayerControlsOverlay extends StatelessWidget {
     required this.isMuted,
     required this.isFullscreen,
     required this.isDesktop,
+    required this.subtitlesEnabled,
     required this.onBack,
     required this.onPrevious,
     required this.onPlayPause,
@@ -23,6 +24,8 @@ class PlayerControlsOverlay extends StatelessWidget {
     required this.onToggleMute,
     required this.onVolumeChanged,
     required this.onToggleFullscreen,
+    required this.onOpenSubtitles,
+    required this.onOpenQualitySettings,
     required this.onOpenChannels,
   });
 
@@ -33,6 +36,7 @@ class PlayerControlsOverlay extends StatelessWidget {
   final bool isMuted;
   final bool isFullscreen;
   final bool isDesktop;
+  final bool subtitlesEnabled;
   final VoidCallback onBack;
   final VoidCallback onPrevious;
   final VoidCallback onPlayPause;
@@ -40,6 +44,8 @@ class PlayerControlsOverlay extends StatelessWidget {
   final VoidCallback onToggleMute;
   final ValueChanged<double> onVolumeChanged;
   final VoidCallback onToggleFullscreen;
+  final VoidCallback onOpenSubtitles;
+  final VoidCallback onOpenQualitySettings;
   final VoidCallback onOpenChannels;
 
   @override
@@ -57,7 +63,6 @@ class PlayerControlsOverlay extends StatelessWidget {
         curve: Motion.curve,
         child: Stack(
           children: [
-            // Top scrim (the sole permitted gradient in the app).
             const Positioned(
               left: 0,
               right: 0,
@@ -76,7 +81,6 @@ class PlayerControlsOverlay extends StatelessWidget {
                 ),
               ),
             ),
-            // Bottom scrim.
             const Positioned(
               left: 0,
               right: 0,
@@ -107,12 +111,15 @@ class PlayerControlsOverlay extends StatelessWidget {
                       isMuted: isMuted,
                       isFullscreen: isFullscreen,
                       isDesktop: isDesktop,
+                      subtitlesEnabled: subtitlesEnabled,
                       onPrevious: onPrevious,
                       onPlayPause: onPlayPause,
                       onNext: onNext,
                       onToggleMute: onToggleMute,
                       onVolumeChanged: onVolumeChanged,
                       onToggleFullscreen: onToggleFullscreen,
+                      onOpenSubtitles: onOpenSubtitles,
+                      onOpenQualitySettings: onOpenQualitySettings,
                       onOpenChannels: onOpenChannels,
                     ),
                   ],

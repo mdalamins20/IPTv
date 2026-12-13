@@ -1,7 +1,30 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/strings.dart';
+import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/state_views.dart';
 import '../../../data/channel.dart';
 import 'channel_panel.dart';
+
+class MissingChannelScaffold extends StatelessWidget {
+  const MissingChannelScaffold({super.key, required this.onBack});
+
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: InkColors.playerCanvas,
+      body: ErrorStateView(
+        onDarkOverlay: true,
+        title: AppStrings.channelNotFoundTitle,
+        detail: AppStrings.channelNotFoundBody,
+        primaryLabel: AppStrings.back,
+        onPrimary: onBack,
+      ),
+    );
+  }
+}
 
 class PlayerSideChannelPanel extends StatelessWidget {
   const PlayerSideChannelPanel({

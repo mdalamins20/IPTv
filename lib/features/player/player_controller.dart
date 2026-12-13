@@ -2,63 +2,21 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:media_kit/media_kit.dart' hide PlayerState;
 import 'package:media_kit_video/media_kit_video.dart';
 
 import '../../data/channel.dart';
+import '../../data/platform_bridge.dart';
 import '../../data/prefs_repository.dart';
 import '../channels/channels_providers.dart';
 import 'player_engine.dart';
+import 'player_state.dart';
 
 export 'player_engine.dart';
+export 'player_state.dart';
 
 const int kMaxAutoRetries = 3;
 const Duration kBufferingIndicatorDelay = Duration(milliseconds: 400);
-
-class PlayerState {
-  const PlayerState({
-    this.channel,
-    this.isPlaying = false,
-    this.isBuffering = false,
-    this.showBufferingBar = false,
-    this.volume = 100.0,
-    this.isMuted = false,
-    this.errorMessage,
-    this.retryAttempt = 0,
-  });
-
-  final Channel? channel;
-  final bool isPlaying;
-  final bool isBuffering;
-  final bool showBufferingBar;
-  final double volume;
-  final bool isMuted;
-  final String? errorMessage;
-  final int retryAttempt;
-
-  PlayerState copyWith({
-    Channel? channel,
-    bool clearChannel = false,
-    bool? isPlaying,
-    bool? isBuffering,
-    bool? showBufferingBar,
-    double? volume,
-    bool? isMuted,
-    String? errorMessage,
-    bool clearError = false,
-    int? retryAttempt,
-  }) {
-    return PlayerState(
-      channel: clearChannel ? null : (channel ?? this.channel),
-      isPlaying: isPlaying ?? this.isPlaying,
-      isBuffering: isBuffering ?? this.isBuffering,
-      showBufferingBar: showBufferingBar ?? this.showBufferingBar,
-      volume: volume ?? this.volume,
-      isMuted: isMuted ?? this.isMuted,
-      errorMessage: clearError ? null : (errorMessage ?? this.errorMessage),
-      retryAttempt: retryAttempt ?? this.retryAttempt,
-    );
-  }
-}
 
 class PlayerControllerNotifier extends Notifier<PlayerState> {
   late PlayerEngine _engine;
@@ -79,7 +37,9 @@ class PlayerControllerNotifier extends Notifier<PlayerState> {
       ..add(_engine.playingStream.listen(_onPlaying))
       ..add(_engine.bufferingStream.listen(_onBuffering))
       ..add(_engine.volumeStream.listen(_onVolume))
-      ..add(_engine.errorStream.listen(_onError));
+      ..add(_engine.errorStream.listen(_onError))
+      ..add(_engine.tracksStream.listen(_onTracks))
+      ..add(_engine.trackStream.listen(_onActiveTrack));
 
     ref.onDispose(() {
       _bufferingTimer?.cancel();
@@ -104,6 +64,12 @@ class PlayerControllerNotifier extends Notifier<PlayerState> {
       showBufferingBar: false,
       clearError: true,
       retryAttempt: 0,
+      videoTracks: const [],
+      subtitleTracks: const [],
+      audioTracks: const [],
+      activeVideoTrack: VideoTrack.auto(),
+      activeSubtitleTrack: SubtitleTrack.no(),
+      activeAudioTrack: AudioTrack.auto(),
     );
     ref.read(activeChannelIdProvider.notifier).setChannelId(channel.id);
 
@@ -121,9 +87,7 @@ class PlayerControllerNotifier extends Notifier<PlayerState> {
 
   Future<void> setVolume(double value) async {
     final clamped = value.clamp(0.0, 100.0);
-    if (clamped > 0) {
-      _lastNonZeroVolume = clamped;
-    }
+    if (clamped > 0) _lastNonZeroVolume = clamped;
     state = state.copyWith(volume: clamped, isMuted: clamped == 0);
     await _engine.setVolume(clamped);
   }
@@ -142,10 +106,32 @@ class PlayerControllerNotifier extends Notifier<PlayerState> {
     return _engine.setVolume(0);
   }
 
+  Future<void> setBrightness(double value) async {
+    final clamped = value.clamp(0.1, 1.0);
+    state = state.copyWith(brightness: clamped);
+    await setNativeScreenBrightness(clamped);
+  }
+
+  Future<void> selectVideoTrack(VideoTrack track) async {
+    state = state.copyWith(activeVideoTrack: track);
+    await _engine.setVideoTrack(track);
+  }
+
+  Future<void> selectSubtitleTrack(SubtitleTrack track) async {
+    state = state.copyWith(activeSubtitleTrack: track);
+    await _engine.setSubtitleTrack(track);
+  }
+
+  Future<void> selectAudioTrack(AudioTrack track) async {
+    state = state.copyWith(activeAudioTrack: track);
+    await _engine.setAudioTrack(track);
+  }
+
   Future<void> leavePlayer() async {
     _cancelTimers();
     _tuneGeneration++;
     await _engine.stop();
+    await setNativeScreenBrightness(null);
     ref.read(activeChannelIdProvider.notifier).setChannelId(null);
     state = state.copyWith(
       clearChannel: true,
@@ -161,9 +147,7 @@ class PlayerControllerNotifier extends Notifier<PlayerState> {
     try {
       await _engine.open(channel.url, httpHeaders: channel.headers);
     } catch (error) {
-      if (generation == _tuneGeneration) {
-        _onError(error.toString());
-      }
+      if (generation == _tuneGeneration) _onError(error.toString());
     }
   }
 
@@ -197,6 +181,31 @@ class PlayerControllerNotifier extends Notifier<PlayerState> {
     }
   }
 
+  void _onTracks(Tracks tracks) {
+    final videos =
+        tracks.video.where((t) => t.id != 'auto' && t.id != 'no').toList()
+          ..sort((a, b) => (b.h ?? 0).compareTo(a.h ?? 0));
+    final subs = tracks.subtitle
+        .where((t) => t.id != 'auto' && t.id != 'no')
+        .toList();
+    final audios = tracks.audio
+        .where((t) => t.id != 'auto' && t.id != 'no')
+        .toList();
+    state = state.copyWith(
+      videoTracks: List<VideoTrack>.unmodifiable(videos),
+      subtitleTracks: List<SubtitleTrack>.unmodifiable(subs),
+      audioTracks: List<AudioTrack>.unmodifiable(audios),
+    );
+  }
+
+  void _onActiveTrack(Track track) {
+    state = state.copyWith(
+      activeVideoTrack: track.video,
+      activeSubtitleTrack: track.subtitle,
+      activeAudioTrack: track.audio,
+    );
+  }
+
   void _startBufferingDelay() {
     if (_bufferingTimer?.isActive ?? false) return;
     _bufferingTimer = Timer(kBufferingIndicatorDelay, () {
@@ -208,9 +217,7 @@ class PlayerControllerNotifier extends Notifier<PlayerState> {
 
   void _onVolume(double volume) {
     final clamped = volume.clamp(0.0, 100.0);
-    if (clamped > 0) {
-      _lastNonZeroVolume = clamped;
-    }
+    if (clamped > 0) _lastNonZeroVolume = clamped;
     state = state.copyWith(volume: clamped, isMuted: clamped == 0);
   }
 
@@ -220,13 +227,10 @@ class PlayerControllerNotifier extends Notifier<PlayerState> {
     final current = state.channel;
     if (current == null) return;
 
-    if (kDebugMode) {
-      debugPrint('Player error (${current.name}): $trimmed');
-    }
+    if (kDebugMode) debugPrint('Player error (${current.name}): $trimmed');
 
     final nextAttempt = state.retryAttempt + 1;
     if (nextAttempt <= kMaxAutoRetries) {
-      // Backoff: 1 s, 2 s, 4 s before showing the error state.
       final delaySeconds = 1 << (nextAttempt - 1);
       final generation = _tuneGeneration;
       state = state.copyWith(

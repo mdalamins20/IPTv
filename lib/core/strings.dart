@@ -51,6 +51,15 @@ abstract final class AppStrings {
   static const channelsPanel = 'Channels';
   static const close = 'Close';
   static const live = 'Live';
+  static const brightness = 'Brightness';
+  static const subtitles = 'Subtitles';
+  static const subtitlesOff = 'Off';
+  static const noSubtitlesAvailable =
+      'No subtitles available for this channel.';
+  static const videoQuality = 'Video quality';
+  static const qualityAuto = 'Auto';
+  static const audioTrack = 'Audio';
+  static const playerSettings = 'Quality & display';
   static const channelNotFoundTitle = 'Channel not found';
   static const channelNotFoundBody =
       'This channel is not in the current playlist.';
@@ -92,11 +101,17 @@ abstract final class AppStrings {
       'Check GitHub Releases for a newer app version.';
   static const checkingUpdates = 'Checking…';
   static const upToDate = 'Up to date';
-  static const updateAvailableBody =
-      'A newer build is ready on GitHub Releases.';
-  static const download = 'Download';
-  static const downloadUpdate = 'Download update';
-  static const later = 'Later';
+  static const whatsNew = "What's new";
+  static const updateAvailableBody = 'Bug fixes and performance improvements.';
+  static const updateNow = 'Update now';
+  static const installNow = 'Install now';
+  static const downloadingUpdate = 'Downloading update…';
+  static const installingUpdate = 'Installing update…';
+  static const installPermissionHint =
+      'Allow app installs from this source, then tap Install now.';
+  static const updateDownloadFailed =
+      'Download failed. Check your connection and try again.';
+  static const updateRestartHint = 'Updating and restarting iptv…';
   static const license = 'License';
   static const mitLicense = 'MIT License';
   static const openSourceLicenses = 'Open-source licenses';
@@ -118,8 +133,11 @@ abstract final class AppStrings {
   static String channelSemantics(int number, String name) =>
       'Channel $number, $name';
 
-  static String updateAvailableTitle(String version) =>
-      'Update available ($version)';
+  static String updateRequiredTitle(String version) =>
+      'Update required ($version)';
+
+  static String formatMegabytes(int bytes) =>
+      '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
 
   static String lastUpdatedLabel(DateTime? syncedAt) {
     if (syncedAt == null) return playlistSourceBundled;

@@ -69,6 +69,20 @@ jobs:
           echo "file_version=${FILE_VERSION}" >> "$GITHUB_OUTPUT"
           echo "Release version: ${VERSION_DISPLAY} (buildNumber=${BUILD_NUMBER}, tag=${TAG_NAME})"
 
+          PREV_TAG=$(git describe --tags --abbrev=0 2>/dev/null || true)
+          if [ -n "$PREV_TAG" ]; then
+            git log "${PREV_TAG}..HEAD" --no-merges --pretty=format:"- %s" > release-notes.md
+          else
+            git log -n 10 --no-merges --pretty=format:"- %s" > release-notes.md
+          fi
+          if [ ! -s release-notes.md ]; then
+            echo "- General improvements and bug fixes." > release-notes.md
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-notes
+          path: release-notes.md
+
   build-android:
     name: Build Android APK
     needs: prepare-version
@@ -233,10 +247,13 @@ jobs:
         with:
           path: all-artifacts
           merge-multiple: true
+      - name: Separate release notes from binary assets
+        run: |
+          mv all-artifacts/release-notes.md release-notes.md
       - uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.prepare-version.outputs.tag_name }}
           name: iptv ${{ needs.prepare-version.outputs.version_display }}
-          generate_release_notes: true
+          body_path: release-notes.md
           make_latest: true
           files: all-artifacts/*

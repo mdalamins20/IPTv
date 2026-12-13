@@ -12,12 +12,15 @@ class PlayerBottomBar extends StatelessWidget {
     required this.isMuted,
     required this.isFullscreen,
     required this.isDesktop,
+    required this.subtitlesEnabled,
     required this.onPrevious,
     required this.onPlayPause,
     required this.onNext,
     required this.onToggleMute,
     required this.onVolumeChanged,
     required this.onToggleFullscreen,
+    required this.onOpenSubtitles,
+    required this.onOpenQualitySettings,
     required this.onOpenChannels,
   });
 
@@ -26,23 +29,28 @@ class PlayerBottomBar extends StatelessWidget {
   final bool isMuted;
   final bool isFullscreen;
   final bool isDesktop;
+  final bool subtitlesEnabled;
   final VoidCallback onPrevious;
   final VoidCallback onPlayPause;
   final VoidCallback onNext;
   final VoidCallback onToggleMute;
   final ValueChanged<double> onVolumeChanged;
   final VoidCallback onToggleFullscreen;
+  final VoidCallback onOpenSubtitles;
+  final VoidCallback onOpenQualitySettings;
   final VoidCallback onOpenChannels;
 
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
     final t = Theme.of(context).textTheme;
-    final narrow = MediaQuery.sizeOf(context).width < 440;
+    final width = MediaQuery.sizeOf(context).width;
+    final narrow = width < 520;
+    final compact = width < 400;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: Spacing.lg,
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? Spacing.sm : Spacing.lg,
         vertical: Spacing.md,
       ),
       child: Row(
@@ -56,7 +64,7 @@ class PlayerBottomBar extends StatelessWidget {
               onPressed: onToggleMute,
             ),
             SizedBox(
-              width: 112,
+              width: 108,
               child: SliderTheme(
                 data: SliderTheme.of(context).copyWith(
                   activeTrackColor: s.primary,
@@ -80,23 +88,39 @@ class PlayerBottomBar extends StatelessWidget {
             icon: Icons.skip_previous,
             tooltip: AppStrings.previousChannel,
             onPressed: onPrevious,
+            size: compact ? 40 : 48,
           ),
-          const SizedBox(width: Spacing.md),
+          SizedBox(width: compact ? Spacing.xs : Spacing.md),
           CircleControlButton(
             icon: isPlaying ? Icons.pause : Icons.play_arrow,
             tooltip: isPlaying ? AppStrings.pause : AppStrings.play,
             onPressed: onPlayPause,
-            size: 56,
-            iconSize: 30,
+            size: compact ? 48 : 56,
+            iconSize: compact ? 26 : 30,
             primary: true,
           ),
-          const SizedBox(width: Spacing.md),
+          SizedBox(width: compact ? Spacing.xs : Spacing.md),
           CircleControlButton(
             icon: Icons.skip_next,
             tooltip: AppStrings.nextChannel,
             onPressed: onNext,
+            size: compact ? 40 : 48,
           ),
           const Spacer(),
+          CircleControlButton(
+            icon: subtitlesEnabled ? Icons.subtitles : Icons.subtitles_outlined,
+            tooltip: AppStrings.subtitles,
+            onPressed: onOpenSubtitles,
+            size: compact ? 40 : 48,
+          ),
+          SizedBox(width: compact ? Spacing.xs : Spacing.sm),
+          CircleControlButton(
+            icon: Icons.tune,
+            tooltip: AppStrings.playerSettings,
+            onPressed: onOpenQualitySettings,
+            size: compact ? 40 : 48,
+          ),
+          SizedBox(width: compact ? Spacing.xs : Spacing.sm),
           if (isDesktop) ...[
             CircleControlButton(
               icon: isFullscreen ? Icons.fullscreen_exit : Icons.fullscreen,
@@ -112,6 +136,7 @@ class PlayerBottomBar extends StatelessWidget {
               icon: Icons.list,
               tooltip: AppStrings.channelsPanel,
               onPressed: onOpenChannels,
+              size: compact ? 40 : 48,
             )
           else
             OutlinedButton.icon(

@@ -6,15 +6,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
-import '../../core/strings.dart';
 import '../../core/theme/tokens.dart';
-import '../../core/widgets/state_views.dart';
 import '../../data/channel.dart';
+import '../../data/platform_bridge.dart';
 import '../../data/playlist_repository.dart';
 import 'player_controller.dart';
 import 'player_platform.dart';
 import 'player_shortcuts.dart';
 import 'widgets/channel_panel_sheet.dart';
+import 'widgets/player_track_sheets.dart';
 import 'widgets/player_viewport.dart';
 
 const Duration _kControlsAutoHide = Duration(seconds: 3);
@@ -62,6 +62,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     _digitTimer?.cancel();
     _focusNode.dispose();
     WakelockPlus.disable().catchError((_) {});
+    setNativeScreenBrightness(null);
     if (isMobilePlayerPlatform) {
       exitMobilePlayerMode();
     } else if (isDesktopPlayerPlatform && _isFullscreen) {
@@ -107,9 +108,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     if (_controlsVisible) {
       _hideTimer?.cancel();
       setState(() => _controlsVisible = false);
-    } else {
-      _showControls();
+      return;
     }
+    _showControls();
   }
 
   void _runWithControls(VoidCallback action) {
@@ -153,6 +154,12 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
     if (mounted) context.pop();
   }
 
+  Future<void> _openModal(Future<void> Function() open) async {
+    _hideTimer?.cancel();
+    await open();
+    if (mounted) _showControls();
+  }
+
   Future<void> _openChannelsPanel(
     List<Channel> channels,
     String activeId,
@@ -165,23 +172,21 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       _sidePanelOpen ? _hideTimer?.cancel() : _scheduleAutoHide();
       return;
     }
-
-    _hideTimer?.cancel();
-    await showChannelPanelSheet(
-      context: context,
-      channels: channels,
-      activeChannelId: activeId,
-      onSelect: _tuneToChannel,
+    await _openModal(
+      () => showChannelPanelSheet(
+        context: context,
+        channels: channels,
+        activeChannelId: activeId,
+        onSelect: _tuneToChannel,
+      ),
     );
-    if (mounted) _showControls();
   }
 
   void _onEscape() {
     if (_isFullscreen) {
       _toggleFullscreen();
     } else if (_sidePanelOpen) {
-      setState(() => _sidePanelOpen = false);
-      _scheduleAutoHide();
+      _runWithControls(() => setState(() => _sidePanelOpen = false));
     } else {
       _exitPlayer();
     }
@@ -200,18 +205,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
       );
     }
 
-    if (channel == null) {
-      return Scaffold(
-        backgroundColor: InkColors.playerCanvas,
-        body: ErrorStateView(
-          onDarkOverlay: true,
-          title: AppStrings.channelNotFoundTitle,
-          detail: AppStrings.channelNotFoundBody,
-          primaryLabel: AppStrings.back,
-          onPrimary: _exitPlayer,
-        ),
-      );
-    }
+    if (channel == null) return MissingChannelScaffold(onBack: _exitPlayer);
 
     final channels = playlist?.channels ?? [channel];
     final wide = MediaQuery.sizeOf(context).width >= _kWidePanelBreakpoint;
@@ -267,7 +261,23 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                   onToggleMute: () => _runWithControls(controller.toggleMute),
                   onVolumeChanged: (v) =>
                       _runWithControls(() => controller.setVolume(v)),
+                  onBrightnessChanged: (b) =>
+                      _runWithControls(() => controller.setBrightness(b)),
                   onToggleFullscreen: _toggleFullscreen,
+                  onOpenSubtitles: () => _openModal(
+                    () => openPlayerSubtitlesSheet(
+                      context,
+                      playerState,
+                      controller,
+                    ),
+                  ),
+                  onOpenQualitySettings: () => _openModal(
+                    () => openPlayerQualitySheet(
+                      context,
+                      playerState,
+                      controller,
+                    ),
+                  ),
                   onOpenChannels: () =>
                       _openChannelsPanel(channels, channel.id),
                 ),
@@ -277,10 +287,9 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
                   channels: channels,
                   activeChannelId: channel.id,
                   onSelect: _tuneToChannel,
-                  onClose: () {
-                    setState(() => _sidePanelOpen = false);
-                    _scheduleAutoHide();
-                  },
+                  onClose: () => _runWithControls(
+                    () => setState(() => _sidePanelOpen = false),
+                  ),
                 ),
             ],
           ),

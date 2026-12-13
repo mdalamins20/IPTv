@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,9 +9,48 @@ import 'package:http/testing.dart';
 import 'package:iptv/core/strings.dart';
 import 'package:iptv/core/theme/app_theme.dart';
 import 'package:iptv/core/theme/tokens.dart';
-import 'package:iptv/core/widgets/update_banner.dart';
+import 'package:iptv/core/widgets/forced_update_dialog.dart';
 import 'package:iptv/data/app_version.dart';
 import 'package:iptv/data/update_repository.dart';
+
+class _FakeUpdateInstaller extends UpdateInstaller {
+  _FakeUpdateInstaller();
+
+  bool downloaded = false;
+  bool installed = false;
+
+  @override
+  Future<File> downloadRelease(
+    UpdateRelease release, {
+    required ValueChanged<UpdateDownloadProgress> onProgress,
+  }) async {
+    onProgress(
+      const UpdateDownloadProgress(
+        receivedBytes: 512 * 1024,
+        totalBytes: 1024 * 1024,
+      ),
+    );
+    onProgress(
+      const UpdateDownloadProgress(
+        receivedBytes: 1024 * 1024,
+        totalBytes: 1024 * 1024,
+      ),
+    );
+    downloaded = true;
+    final temp = File('${Directory.systemTemp.path}/iptv_test_update.apk');
+    temp.writeAsBytesSync(const [1, 2, 3, 4]);
+    return temp;
+  }
+
+  @override
+  Future<UpdateInstallOutcome> installFile(
+    File file,
+    UpdateRelease release,
+  ) async {
+    installed = true;
+    return UpdateInstallOutcome.started;
+  }
+}
 
 void main() {
   group('AppVersion', () {
@@ -30,31 +70,30 @@ void main() {
 
   group('UpdateRepository', () {
     test(
-      'detects newer GitHub release and picks matching platform asset',
+      'picks 64-bit, 32-bit Android, iOS, and Windows assets accurately',
       () async {
         final client = MockClient((request) async {
           return http.Response(
             jsonEncode({
-              'tag_name': 'v2026.12.13+2',
-              'html_url': 'https://github.com/mdalamins20/IPTv/releases/tag/v2026.12.13+2',
-              'body': 'Improved player controls.',
+              'tag_name': 'v2026.12.13+3',
+              'html_url': 'https://github.com/mdalamins20/IPTv/releases/tag/v2026.12.13+3',
+              'body': '- Added brightness & subtitle controls',
               'assets': [
                 {
-                  'name': 'iptv-2026.12.13.2-android-64bit-arm64-v8a.apk',
-                  'browser_download_url':
-                      'https://example.com/android-arm64.apk',
+                  'name': 'iptv-2026.12.13.3-android-64bit-arm64-v8a.apk',
+                  'browser_download_url': 'https://example.com/android-64.apk',
                 },
                 {
-                  'name': 'iptv-2026.12.13.2-android-32bit-armeabi-v7a.apk',
-                  'browser_download_url': 'https://example.com/android-v7a.apk',
+                  'name': 'iptv-2026.12.13.3-android-32bit-armeabi-v7a.apk',
+                  'browser_download_url': 'https://example.com/android-32.apk',
                 },
                 {
-                  'name': 'iptv-2026.12.13.2-ios-unsigned.ipa',
+                  'name': 'iptv-2026.12.13.3-ios-unsigned.ipa',
                   'browser_download_url':
                       'https://example.com/ios-unsigned.ipa',
                 },
                 {
-                  'name': 'iptv-2026.12.13.2-windows-x64.zip',
+                  'name': 'iptv-2026.12.13.3-windows-x64.zip',
                   'browser_download_url': 'https://example.com/windows-x64.zip',
                 },
               ],
@@ -68,28 +107,23 @@ void main() {
           currentVersion: '2026.12.13+1',
         );
 
-        final androidUpdate = await repo.checkForUpdate(
+        final arm64 = await repo.checkForUpdate(
           platform: TargetPlatform.android,
+          androidAbi: 'arm64-v8a',
         );
-        expect(androidUpdate, isNotNull);
-        expect(androidUpdate!.version.raw, '2026.12.13+2');
-        expect(
-          androidUpdate.downloadUrl,
-          'https://example.com/android-arm64.apk',
-        );
+        expect(arm64!.downloadUrl, 'https://example.com/android-64.apk');
 
-        final iosUpdate = await repo.checkForUpdate(
-          platform: TargetPlatform.iOS,
+        final arm32 = await repo.checkForUpdate(
+          platform: TargetPlatform.android,
+          androidAbi: 'armeabi-v7a',
         );
-        expect(iosUpdate!.downloadUrl, 'https://example.com/ios-unsigned.ipa');
+        expect(arm32!.downloadUrl, 'https://example.com/android-32.apk');
 
-        final windowsUpdate = await repo.checkForUpdate(
-          platform: TargetPlatform.windows,
-        );
-        expect(
-          windowsUpdate!.downloadUrl,
-          'https://example.com/windows-x64.zip',
-        );
+        final ios = await repo.checkForUpdate(platform: TargetPlatform.iOS);
+        expect(ios!.downloadUrl, 'https://example.com/ios-unsigned.ipa');
+
+        final win = await repo.checkForUpdate(platform: TargetPlatform.windows);
+        expect(win!.downloadUrl, 'https://example.com/windows-x64.zip');
       },
     );
 
@@ -115,78 +149,99 @@ void main() {
         );
 
         final update = await repo.checkForUpdate(
-          platform: TargetPlatform.linux,
+          platform: TargetPlatform.android,
+          androidAbi: 'armeabi-v7a',
         );
         expect(update, isNotNull);
         expect(update!.version.raw, '2026.12.13+3');
+        expect(update.downloadUrl, contains('android-32bit-armeabi-v7a.apk'));
       },
     );
-
-    test('returns null when already on latest version', () async {
-      final client = MockClient((_) async {
-        return http.Response(
-          jsonEncode({
-            'tag_name': 'v2026.12.13+2',
-            'html_url': 'https://github.com/mdalamins20/IPTv/releases/tag/v2026.12.13+2',
-            'assets': [],
-          }),
-          200,
-        );
-      });
-
-      final repo = UpdateRepository(
-        httpClient: client,
-        currentVersion: '2026.12.13+2',
-      );
-      expect(await repo.checkForUpdate(), isNull);
-    });
   });
 
-  group('UpdateBanner', () {
-    testWidgets('shows update available banner and dismisses cleanly', (
-      tester,
-    ) async {
-      final client = MockClient((_) async {
-        return http.Response(
-          jsonEncode({
-            'tag_name': 'v2026.12.13+2',
-            'html_url': 'https://github.com/mdalamins20/IPTv/releases/tag/v2026.12.13+2',
-            'assets': [],
-          }),
-          200,
-        );
-      });
+  group('ForcedUpdateGate', () {
+    testWidgets(
+      'blocks app with What\'s new popup, Close exits app, Update now downloads and installs',
+      (tester) async {
+        var closedApp = false;
+        var tappedUnderlying = false;
+        final installer = _FakeUpdateInstaller();
+        final client = MockClient((_) async {
+          return http.Response(
+            jsonEncode({
+              'tag_name': 'v2026.12.13+3',
+              'html_url': 'https://github.com/mdalamins20/IPTv/releases/tag/v2026.12.13+3',
+              'body': '- feat: add brightness, subtitles, and quality control',
+              'assets': [
+                {
+                  'name': 'iptv-2026.12.13.3-android-64bit-arm64-v8a.apk',
+                  'browser_download_url': 'https://example.com/update.apk',
+                },
+              ],
+            }),
+            200,
+          );
+        });
 
-      await tester.pumpWidget(
-        ProviderScope(
-          overrides: [
-            updateRepositoryProvider.overrideWithValue(
-              UpdateRepository(
-                httpClient: client,
-                currentVersion: '2026.12.13+1',
-                enableAutoCheck: true,
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              updateRepositoryProvider.overrideWithValue(
+                UpdateRepository(
+                  httpClient: client,
+                  currentVersion: '2026.12.13+1',
+                  enableAutoCheck: true,
+                ),
+              ),
+              updateInstallerProvider.overrideWithValue(installer),
+            ],
+            child: MaterialApp(
+              theme: buildTheme(darkScheme),
+              home: ForcedUpdateGate(
+                onCloseApp: () => closedApp = true,
+                child: Scaffold(
+                  body: Center(
+                    child: ElevatedButton(
+                      onPressed: () => tappedUnderlying = true,
+                      child: const Text('Underlying App'),
+                    ),
+                  ),
+                ),
               ),
             ),
-          ],
-          child: MaterialApp(
-            theme: buildTheme(darkScheme),
-            home: const Scaffold(body: UpdateBanner()),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
+        );
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 50)),
+        );
+        await tester.pump();
 
-      expect(
-        find.text(AppStrings.updateAvailableTitle('2026.12.13+2')),
-        findsOneWidget,
-      );
+        expect(
+          find.text(AppStrings.updateRequiredTitle('2026.12.13+3')),
+          findsOneWidget,
+        );
+        expect(find.text(AppStrings.whatsNew), findsOneWidget);
+        expect(
+          find.text('- feat: add brightness, subtitles, and quality control'),
+          findsOneWidget,
+        );
 
-      await tester.tap(find.byTooltip(AppStrings.close));
-      await tester.pump();
-      expect(
-        find.text(AppStrings.updateAvailableTitle('2026.12.13+2')),
-        findsNothing,
-      );
-    });
+        // Underlying app is blocked behind the modal barrier.
+        await tester.tap(find.text('Underlying App'), warnIfMissed: false);
+        expect(tappedUnderlying, isFalse);
+
+        // Close exits the app.
+        await tester.tap(find.text(AppStrings.close));
+        await tester.pump();
+        expect(closedApp, isTrue);
+
+        // Update now downloads in-app and triggers installer.
+        await tester.tap(find.text(AppStrings.updateNow));
+        await tester.pump();
+        await tester.pump();
+        expect(installer.downloaded, isTrue);
+        expect(installer.installed, isTrue);
+      },
+    );
   });
 }

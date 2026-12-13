@@ -16,6 +16,7 @@ import 'package:iptv/features/favorites/favorites_screen.dart';
 import 'package:iptv/features/player/player_controller.dart';
 import 'package:iptv/features/player/player_screen.dart';
 import 'package:iptv/features/settings/settings_screen.dart';
+import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -33,6 +34,8 @@ class _SilentPlayerEngine implements PlayerEngine {
   final _buffering = StreamController<bool>.broadcast();
   final _volume = StreamController<double>.broadcast();
   final _error = StreamController<String>.broadcast();
+  final _tracks = StreamController<Tracks>.broadcast();
+  final _track = StreamController<Track>.broadcast();
   double volume = 100;
 
   @override
@@ -49,6 +52,12 @@ class _SilentPlayerEngine implements PlayerEngine {
 
   @override
   Stream<String> get errorStream => _error.stream;
+
+  @override
+  Stream<Tracks> get tracksStream => _tracks.stream;
+
+  @override
+  Stream<Track> get trackStream => _track.stream;
 
   @override
   Future<void> open(
@@ -72,11 +81,22 @@ class _SilentPlayerEngine implements PlayerEngine {
   }
 
   @override
+  Future<void> setVideoTrack(VideoTrack track) async {}
+
+  @override
+  Future<void> setSubtitleTrack(SubtitleTrack track) async {}
+
+  @override
+  Future<void> setAudioTrack(AudioTrack track) async {}
+
+  @override
   Future<void> dispose() async {
     await _playing.close();
     await _buffering.close();
     await _volume.close();
     await _error.close();
+    await _tracks.close();
+    await _track.close();
   }
 }
 

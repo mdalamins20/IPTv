@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/strings.dart';
 import '../../core/theme/tokens.dart';
-import '../../core/widgets/update_banner.dart';
 import '../../data/app_version.dart';
 import '../../data/playlist_repository.dart';
 import '../../data/prefs_repository.dart';
@@ -203,9 +202,7 @@ class SettingsScreen extends ConsumerWidget {
                             .read(updateCheckProvider.notifier)
                             .checkNow();
                         if (!context.mounted) return;
-                        if (release != null) {
-                          await showUpdateDialog(context, release);
-                        } else {
+                        if (release == null) {
                           ScaffoldMessenger.of(context)
                             ..hideCurrentSnackBar()
                             ..showSnackBar(

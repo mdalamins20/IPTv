@@ -9,7 +9,6 @@ import '../../core/strings.dart';
 import '../../core/theme/tokens.dart';
 import '../../core/widgets/channel_skeleton_grid.dart';
 import '../../core/widgets/state_views.dart';
-import '../../core/widgets/update_banner.dart';
 import '../../data/channel.dart';
 import '../../data/playlist_repository.dart';
 import 'channels_providers.dart';
@@ -135,7 +134,6 @@ class _ChannelsScreenState extends ConsumerState<ChannelsScreen> {
             ],
           ),
         ),
-        const UpdateBanner(),
         if (showChips)
           GroupChipsBar(
             groups: playlist.groups,

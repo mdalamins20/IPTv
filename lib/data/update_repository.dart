@@ -2,10 +2,13 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:http/http.dart' as http;
 
 import 'app_version.dart';
+import 'platform_bridge.dart';
+
+export 'update_controller.dart';
+export 'update_installer.dart';
 
 const String kGitHubRepo = 'mdalamins20/IPTv';
 const String kGitHubLatestReleaseApi =
@@ -43,18 +46,26 @@ class UpdateRepository {
 
   /// Checks GitHub Releases for a newer version. Returns the newer
   /// [UpdateRelease], or `null` if already up-to-date or unreachable.
-  Future<UpdateRelease?> checkForUpdate({TargetPlatform? platform}) async {
+  Future<UpdateRelease?> checkForUpdate({
+    TargetPlatform? platform,
+    String? androidAbi,
+  }) async {
     final current = AppVersion.tryParse(currentVersion);
     if (current == null) return null;
 
     final targetPlatform = platform ?? defaultTargetPlatform;
+    final abi =
+        androidAbi ??
+        (targetPlatform == TargetPlatform.android
+            ? await getPrimaryAndroidAbi()
+            : null);
     final ownsClient = httpClient == null;
     final client = httpClient ?? http.Client();
 
     try {
       final release =
-          await _fetchViaApi(client, targetPlatform) ??
-          await _fetchViaRedirect(client);
+          await _fetchViaApi(client, targetPlatform, abi) ??
+          await _fetchViaRedirect(client, targetPlatform, abi);
       if (release == null) return null;
       return release.version.isNewerThan(current) ? release : null;
     } catch (error) {
@@ -70,6 +81,7 @@ class UpdateRepository {
   Future<UpdateRelease?> _fetchViaApi(
     http.Client client,
     TargetPlatform platform,
+    String? androidAbi,
   ) async {
     final response = await client
         .get(
@@ -91,8 +103,8 @@ class UpdateRepository {
 
     final htmlUrl = decoded['html_url']?.toString() ?? kGitHubLatestReleaseWeb;
     final notes = decoded['body']?.toString().trim() ?? '';
-    final assets = decoded['assets'];
-    final assetUrl = _pickAssetUrl(assets, platform) ?? htmlUrl;
+    final assetUrl =
+        _pickAssetUrl(decoded['assets'], platform, androidAbi) ?? htmlUrl;
 
     return UpdateRelease(
       version: version,
@@ -103,8 +115,13 @@ class UpdateRepository {
     );
   }
 
-  /// Rate-limit-free fallback: inspects the redirect target of `/releases/latest`.
-  Future<UpdateRelease?> _fetchViaRedirect(http.Client client) async {
+  /// Rate-limit-free fallback: follows `/releases/latest` redirect to resolve
+  /// the latest tag and constructs the direct asset download URL.
+  Future<UpdateRelease?> _fetchViaRedirect(
+    http.Client client,
+    TargetPlatform platform,
+    String? androidAbi,
+  ) async {
     final request = http.Request('GET', Uri.parse(kGitHubLatestReleaseWeb))
       ..followRedirects = false
       ..headers['User-Agent'] = 'iptv-updater';
@@ -115,23 +132,58 @@ class UpdateRepository {
     final tagMatch = RegExp(r'/releases/tag/([^/?#]+)').firstMatch(location);
     if (tagMatch == null) return null;
 
-    final tag = Uri.decodeComponent(tagMatch.group(1)!);
+    final encodedTag = tagMatch.group(1)!;
+    final tag = Uri.decodeComponent(encodedTag);
     final version = AppVersion.tryParse(tag);
     if (version == null) return null;
+
+    final fileVer =
+        '${version.major}.${version.minor}.${version.patch}.${version.build}';
+    final directAsset = _directFallbackAssetName(fileVer, platform, androidAbi);
+    final downloadUrl = directAsset != null
+        ? 'https://github.com/$kGitHubRepo/releases/download/$encodedTag/$directAsset'
+        : location;
 
     return UpdateRelease(
       version: version,
       tagName: tag,
-      downloadUrl: location,
+      downloadUrl: downloadUrl,
       releasePageUrl: location,
     );
   }
 
-  String? _pickAssetUrl(Object? rawAssets, TargetPlatform platform) {
+  String? _directFallbackAssetName(
+    String fileVer,
+    TargetPlatform platform,
+    String? androidAbi,
+  ) {
+    return switch (platform) {
+      TargetPlatform.android => switch (androidAbi) {
+        'armeabi-v7a' => 'iptv-$fileVer-android-32bit-armeabi-v7a.apk',
+        'x86_64' => 'iptv-$fileVer-android-x86_64.apk',
+        _ => 'iptv-$fileVer-android-64bit-arm64-v8a.apk',
+      },
+      TargetPlatform.iOS => 'iptv-$fileVer-ios-unsigned.ipa',
+      TargetPlatform.windows => 'iptv-$fileVer-windows-x64.zip',
+      TargetPlatform.linux => 'iptv-$fileVer-linux-x64.tar.gz',
+      TargetPlatform.macOS => 'iptv-$fileVer-macos.zip',
+      _ => null,
+    };
+  }
+
+  String? _pickAssetUrl(
+    Object? rawAssets,
+    TargetPlatform platform,
+    String? androidAbi,
+  ) {
     if (rawAssets is! List<Object?>) return null;
 
     final suffixes = switch (platform) {
-      TargetPlatform.android => const ['arm64-v8a.apk', '64bit.apk', '.apk'],
+      TargetPlatform.android => switch (androidAbi) {
+        'armeabi-v7a' => const ['armeabi-v7a.apk', '32bit', '.apk'],
+        'x86_64' => const ['x86_64.apk', 'arm64-v8a.apk', '.apk'],
+        _ => const ['arm64-v8a.apk', '64bit', '.apk'],
+      },
       TargetPlatform.iOS => const ['ios-unsigned.ipa', '.ipa'],
       TargetPlatform.windows => const ['windows-x64.zip', '.exe', '.msix'],
       TargetPlatform.linux => const ['linux-x64.tar.gz', '.AppImage'],
@@ -144,7 +196,7 @@ class UpdateRepository {
         if (item is! Map<String, Object?>) continue;
         final name = (item['name']?.toString() ?? '').toLowerCase();
         final url = item['browser_download_url']?.toString() ?? '';
-        if (url.isNotEmpty && name.endsWith(suffix.toLowerCase())) {
+        if (url.isNotEmpty && name.contains(suffix.toLowerCase())) {
           return url;
         }
       }
@@ -152,81 +204,3 @@ class UpdateRepository {
     return null;
   }
 }
-
-class UpdateCheckState {
-  const UpdateCheckState({
-    this.checking = false,
-    this.available,
-    this.dismissed = false,
-    this.checkedOnce = false,
-  });
-
-  final bool checking;
-  final UpdateRelease? available;
-  final bool dismissed;
-  final bool checkedOnce;
-
-  bool get showBanner => available != null && !dismissed;
-
-  UpdateCheckState copyWith({
-    bool? checking,
-    UpdateRelease? available,
-    bool clearAvailable = false,
-    bool? dismissed,
-    bool? checkedOnce,
-  }) {
-    return UpdateCheckState(
-      checking: checking ?? this.checking,
-      available: clearAvailable ? null : (available ?? this.available),
-      dismissed: dismissed ?? this.dismissed,
-      checkedOnce: checkedOnce ?? this.checkedOnce,
-    );
-  }
-}
-
-final updateRepositoryProvider = Provider<UpdateRepository>((ref) {
-  return const UpdateRepository(enableAutoCheck: true);
-});
-
-class UpdateCheckNotifier extends Notifier<UpdateCheckState> {
-  @override
-  UpdateCheckState build() {
-    final repo = ref.watch(updateRepositoryProvider);
-    if (repo.enableAutoCheck) {
-      unawaited(_checkSilently(repo));
-    }
-    return const UpdateCheckState();
-  }
-
-  Future<UpdateRelease?> checkNow() async {
-    if (state.checking) return state.available;
-    state = state.copyWith(checking: true);
-    final repo = ref.read(updateRepositoryProvider);
-    final release = await repo.checkForUpdate();
-    if (!ref.mounted) return release;
-    state = state.copyWith(
-      checking: false,
-      available: release,
-      clearAvailable: release == null,
-      dismissed: false,
-      checkedOnce: true,
-    );
-    return release;
-  }
-
-  void dismissBanner() {
-    state = state.copyWith(dismissed: true);
-  }
-
-  Future<void> _checkSilently(UpdateRepository repo) async {
-    final release = await repo.checkForUpdate();
-    if (release != null && ref.mounted) {
-      state = state.copyWith(available: release, checkedOnce: true);
-    }
-  }
-}
-
-final updateCheckProvider =
-    NotifierProvider<UpdateCheckNotifier, UpdateCheckState>(
-      UpdateCheckNotifier.new,
-    );

@@ -12,6 +12,7 @@ import 'package:iptv/data/playlist_repository.dart';
 import 'package:iptv/data/prefs_repository.dart';
 import 'package:iptv/features/player/player_controller.dart';
 import 'package:iptv/features/player/player_screen.dart';
+import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -20,11 +21,16 @@ class _FakePlayerEngine implements PlayerEngine {
   final bufferingController = StreamController<bool>.broadcast();
   final volumeController = StreamController<double>.broadcast();
   final errorController = StreamController<String>.broadcast();
+  final tracksController = StreamController<Tracks>.broadcast();
+  final trackController = StreamController<Track>.broadcast();
 
   final List<({String url, Map<String, String> headers})> opened = [];
   bool isPlaying = false;
   double volume = 100.0;
   int stopCalls = 0;
+  VideoTrack? selectedVideoTrack;
+  SubtitleTrack? selectedSubtitleTrack;
+  AudioTrack? selectedAudioTrack;
 
   @override
   VideoController? get videoController => null;
@@ -40,6 +46,12 @@ class _FakePlayerEngine implements PlayerEngine {
 
   @override
   Stream<String> get errorStream => errorController.stream;
+
+  @override
+  Stream<Tracks> get tracksStream => tracksController.stream;
+
+  @override
+  Stream<Track> get trackStream => trackController.stream;
 
   @override
   Future<void> open(
@@ -75,11 +87,28 @@ class _FakePlayerEngine implements PlayerEngine {
   }
 
   @override
+  Future<void> setVideoTrack(VideoTrack track) async {
+    selectedVideoTrack = track;
+  }
+
+  @override
+  Future<void> setSubtitleTrack(SubtitleTrack track) async {
+    selectedSubtitleTrack = track;
+  }
+
+  @override
+  Future<void> setAudioTrack(AudioTrack track) async {
+    selectedAudioTrack = track;
+  }
+
+  @override
   Future<void> dispose() async {
     await playingController.close();
     await bufferingController.close();
     await volumeController.close();
     await errorController.close();
+    await tracksController.close();
+    await trackController.close();
   }
 }
 
@@ -273,6 +302,74 @@ void main() {
       await tester.tap(find.text(AppStrings.channelsPanel));
       await tester.pump();
       expect(find.text('Sports Two'), findsOneWidget);
+    });
+
+    testWidgets('selects video quality, subtitles, and adjusts brightness', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final engine = _FakePlayerEngine();
+
+      tester.view.physicalSize = const Size(1200, 760);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            playlistRepositoryProvider.overrideWithValue(
+              _FixedPlaylistRepository(_testChannels),
+            ),
+            playerEngineProvider.overrideWithValue(engine),
+          ],
+          child: MaterialApp(
+            theme: buildTheme(darkScheme),
+            home: const PlayerScreen(channelId: 'ch-1'),
+          ),
+        ),
+      );
+      await tester.pump();
+      await tester.pump();
+
+      // Emit available video quality and subtitle tracks.
+      engine.tracksController.add(
+        const Tracks(
+          video: [
+            VideoTrack('v1', null, null, w: 1920, h: 1080, bitrate: 3500000),
+            VideoTrack('v2', null, null, w: 1280, h: 720, bitrate: 1500000),
+          ],
+          subtitle: [
+            SubtitleTrack('s1', 'English', 'en'),
+            SubtitleTrack('s2', 'Bengali', 'bn'),
+          ],
+        ),
+      );
+      await tester.pump();
+
+      // Open Subtitles sheet and select Bengali.
+      await tester.tap(find.byTooltip(AppStrings.subtitles));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('Bengali (bn)'), findsOneWidget);
+      await tester.tap(find.text('Bengali (bn)'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(engine.selectedSubtitleTrack?.id, 's2');
+
+      // Open Quality & display sheet and select 720p.
+      await tester.tap(find.byTooltip(AppStrings.playerSettings));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(find.text('1080p'), findsOneWidget);
+      expect(find.text('720p'), findsOneWidget);
+      expect(find.text(AppStrings.brightness), findsOneWidget);
+      await tester.tap(find.text('720p'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(engine.selectedVideoTrack?.id, 'v2');
     });
   });
 }
