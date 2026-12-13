@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:iptv/app.dart';
+import 'package:iptv/core/layout/animated_bottom_nav.dart';
 import 'package:iptv/core/strings.dart';
 import 'package:iptv/core/theme/app_theme.dart';
 import 'package:iptv/core/theme/tokens.dart';
@@ -64,21 +65,21 @@ Future<void> _pumpAppAtWidth(
 
 void main() {
   group('AdaptiveShell breakpoints', () {
-    testWidgets('uses bottom NavigationBar at 360 px', (tester) async {
+    testWidgets('uses bottom AnimatedBottomNav at 360 px', (tester) async {
       await _pumpAppAtWidth(tester, width: 360, themeMode: ThemeMode.dark);
-      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(find.byType(AnimatedBottomNav), findsOneWidget);
       expect(find.byType(NavigationRail), findsNothing);
     });
 
     testWidgets('uses NavigationRail at 800 px in light mode', (tester) async {
       await _pumpAppAtWidth(tester, width: 800, themeMode: ThemeMode.light);
       expect(find.byType(NavigationRail), findsOneWidget);
-      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.byType(AnimatedBottomNav), findsNothing);
     });
 
     testWidgets('uses left sidebar with groups at 1400 px', (tester) async {
       await _pumpAppAtWidth(tester, width: 1400, themeMode: ThemeMode.dark);
-      expect(find.byType(NavigationBar), findsNothing);
+      expect(find.byType(AnimatedBottomNav), findsNothing);
       expect(find.byType(NavigationRail), findsNothing);
       expect(find.text(AppStrings.groupsHeading), findsOneWidget);
       expect(find.text(AppStrings.allGroups), findsOneWidget);

@@ -7,6 +7,7 @@ import '../../core/layout/breakpoints.dart';
 import '../../core/router.dart';
 import '../../core/strings.dart';
 import '../../core/theme/tokens.dart';
+import '../../core/widgets/app_brand_mark.dart';
 import '../../core/widgets/channel_skeleton_grid.dart';
 import '../../core/widgets/state_views.dart';
 import '../../data/channel.dart';
@@ -128,10 +129,7 @@ class _ChannelsScreenState extends ConsumerState<ChannelsScreen> {
           child: Row(
             children: [
               if (size == ScreenSize.compact) ...[
-                Text(
-                  AppStrings.appName,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
+                const AppBrandMark(iconSize: 28),
                 const SizedBox(width: Spacing.md),
               ],
               Expanded(

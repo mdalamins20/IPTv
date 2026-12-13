@@ -5,6 +5,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../data/channel.dart';
 import '../player_controller.dart';
 import '../player_shortcuts.dart';
+import 'channel_panel.dart';
 import 'channel_panel_sheet.dart';
 import 'player_hud.dart';
 import 'player_viewport.dart';
@@ -55,13 +56,31 @@ class PlayerScreenBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final screenSize = MediaQuery.sizeOf(context);
+    final isPortraitMobile =
+        !isDesktop && !isInPip && screenSize.height > screenSize.width;
+    final viewport = PlayerViewport(
+      channel: channel,
+      playerState: playerState,
+      videoController: videoController,
+      controlsVisible: controlsVisible,
+      isFullscreen: isFullscreen,
+      isDesktop: isDesktop,
+      isInPip: isInPip,
+      digitBuffer: digitBuffer,
+      statusBadge: statusBadge,
+      actions: actions,
+    );
+
     return PopScope(
       canPop: false,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) actions.onBack();
       },
       child: Scaffold(
-        backgroundColor: InkColors.playerCanvas,
+        backgroundColor: isPortraitMobile
+            ? Theme.of(context).colorScheme.surface
+            : InkColors.playerCanvas,
         body: Focus(
           focusNode: focusNode,
           autofocus: true,
@@ -86,31 +105,33 @@ class PlayerScreenBody extends StatelessWidget {
               onVolumeUp: onVolumeUp,
             ),
           ),
-          child: Row(
-            children: [
-              Expanded(
-                child: PlayerViewport(
-                  channel: channel,
-                  playerState: playerState,
-                  videoController: videoController,
-                  controlsVisible: controlsVisible,
-                  isFullscreen: isFullscreen,
-                  isDesktop: isDesktop,
-                  isInPip: isInPip,
-                  digitBuffer: digitBuffer,
-                  statusBadge: statusBadge,
-                  actions: actions,
+          child: isPortraitMobile
+              ? SafeArea(
+                  child: Column(
+                    children: [
+                      AspectRatio(aspectRatio: 16 / 9, child: viewport),
+                      Expanded(
+                        child: ChannelListPanel(
+                          channels: channels,
+                          activeChannelId: channel.id,
+                          onSelect: onSelectChannel,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              : Row(
+                  children: [
+                    Expanded(child: viewport),
+                    if (showSidePanel && !isInPip)
+                      PlayerSideChannelPanel(
+                        channels: channels,
+                        activeChannelId: channel.id,
+                        onSelect: onSelectChannel,
+                        onClose: onCloseSidePanel,
+                      ),
+                  ],
                 ),
-              ),
-              if (showSidePanel && !isInPip)
-                PlayerSideChannelPanel(
-                  channels: channels,
-                  activeChannelId: channel.id,
-                  onSelect: onSelectChannel,
-                  onClose: onCloseSidePanel,
-                ),
-            ],
-          ),
         ),
       ),
     );

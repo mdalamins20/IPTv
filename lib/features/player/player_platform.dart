@@ -41,6 +41,9 @@ Future<void> enterMobilePlayerMode() async {
 Future<void> exitMobilePlayerMode() async {
   try {
     await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    await SystemChrome.setPreferredOrientations(const [
+      DeviceOrientation.portraitUp,
+    ]);
     await SystemChrome.setPreferredOrientations(DeviceOrientation.values);
   } catch (_) {}
 }

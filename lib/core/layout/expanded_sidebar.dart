@@ -5,8 +5,10 @@ import '../../data/playlist_repository.dart';
 import '../../features/channels/channels_providers.dart';
 import '../strings.dart';
 import '../theme/tokens.dart';
+import '../widgets/app_brand_mark.dart';
 import '../widgets/focus_ring.dart';
 import 'breakpoints.dart';
+import 'sidebar_group_tile.dart';
 
 class ExpandedSidebar extends ConsumerWidget {
   const ExpandedSidebar({
@@ -34,30 +36,30 @@ class ExpandedSidebar extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(
+          const Padding(
+            padding: EdgeInsets.fromLTRB(
               Spacing.lg,
               Spacing.lg,
               Spacing.lg,
               Spacing.md,
             ),
-            child: Text(AppStrings.appName, style: t.titleLarge),
+            child: AppBrandMark(iconSize: 30),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: Spacing.sm),
             child: Column(
               children: [
                 _SidebarNavTile(
-                  icon: Icons.tv_outlined,
-                  selectedIcon: Icons.tv,
+                  icon: Icons.live_tv_outlined,
+                  selectedIcon: Icons.live_tv_rounded,
                   label: AppStrings.navChannels,
                   selected: selectedIndex == 0,
                   onTap: () => onSelectTab(0),
                 ),
                 const SizedBox(height: Spacing.xs),
                 _SidebarNavTile(
-                  icon: Icons.favorite_outline,
-                  selectedIcon: Icons.favorite,
+                  icon: Icons.favorite_outline_rounded,
+                  selectedIcon: Icons.favorite_rounded,
                   label: AppStrings.navFavorites,
                   selected: selectedIndex == 1,
                   onTap: () => onSelectTab(1),
@@ -65,7 +67,7 @@ class ExpandedSidebar extends ConsumerWidget {
                 const SizedBox(height: Spacing.xs),
                 _SidebarNavTile(
                   icon: Icons.settings_outlined,
-                  selectedIcon: Icons.settings,
+                  selectedIcon: Icons.settings_rounded,
                   label: AppStrings.navSettings,
                   selected: selectedIndex == 2,
                   onTap: () => onSelectTab(2),
@@ -108,7 +110,7 @@ class ExpandedSidebar extends ConsumerWidget {
                       selectedIndex == 0 &&
                       (isAll ? selectedGroup == null : selectedGroup == name);
 
-                  return _SidebarGroupTile(
+                  return SidebarGroupTile(
                     name: name,
                     count: count,
                     selected: isSelected,
@@ -155,14 +157,15 @@ class _SidebarNavTileState extends State<_SidebarNavTile> {
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
     final t = Theme.of(context).textTheme;
+    final dur = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : Motion.standard;
 
     return FocusRing(
       focused: _focused,
       radius: Radii.card,
       child: Material(
-        color: widget.selected
-            ? s.primary.withValues(alpha: 0.14)
-            : Colors.transparent,
+        color: Colors.transparent,
         borderRadius: BorderRadius.circular(Radii.card),
         child: InkWell(
           onTap: widget.onTap,
@@ -170,15 +173,33 @@ class _SidebarNavTileState extends State<_SidebarNavTile> {
             if (_focused != v) setState(() => _focused = v);
           },
           borderRadius: BorderRadius.circular(Radii.card),
-          child: Container(
+          child: AnimatedContainer(
+            duration: dur,
+            curve: Motion.curve,
             constraints: const BoxConstraints(minHeight: 48),
             padding: const EdgeInsets.symmetric(horizontal: Spacing.md),
+            decoration: BoxDecoration(
+              color: widget.selected
+                  ? s.primary.withValues(alpha: 0.14)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(Radii.card),
+              border: Border.all(
+                color: widget.selected
+                    ? s.primary.withValues(alpha: 0.35)
+                    : Colors.transparent,
+              ),
+            ),
             child: Row(
               children: [
-                Icon(
-                  widget.selected ? widget.selectedIcon : widget.icon,
-                  size: 20,
-                  color: widget.selected ? s.primary : s.onSurfaceVariant,
+                AnimatedScale(
+                  scale: widget.selected ? 1.12 : 1.0,
+                  duration: dur,
+                  curve: Curves.easeOutBack,
+                  child: Icon(
+                    widget.selected ? widget.selectedIcon : widget.icon,
+                    size: 20,
+                    color: widget.selected ? s.primary : s.onSurfaceVariant,
+                  ),
                 ),
                 const SizedBox(width: Spacing.md),
                 Expanded(
@@ -194,90 +215,17 @@ class _SidebarNavTileState extends State<_SidebarNavTile> {
                     ),
                   ),
                 ),
+                AnimatedContainer(
+                  duration: dur,
+                  curve: Motion.curve,
+                  width: 3,
+                  height: widget.selected ? 18 : 0,
+                  decoration: BoxDecoration(
+                    color: s.primary,
+                    borderRadius: BorderRadius.circular(Radii.chip),
+                  ),
+                ),
               ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _SidebarGroupTile extends StatefulWidget {
-  const _SidebarGroupTile({
-    required this.name,
-    required this.count,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String name;
-  final int count;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  State<_SidebarGroupTile> createState() => _SidebarGroupTileState();
-}
-
-class _SidebarGroupTileState extends State<_SidebarGroupTile> {
-  bool _focused = false;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Theme.of(context).colorScheme;
-    final t = Theme.of(context).textTheme;
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: Spacing.xs),
-      child: FocusRing(
-        focused: _focused,
-        radius: Radii.card,
-        child: Material(
-          color: widget.selected ? s.primary : Colors.transparent,
-          borderRadius: BorderRadius.circular(Radii.card),
-          child: InkWell(
-            onTap: widget.onTap,
-            onFocusChange: (v) {
-              if (_focused != v) setState(() => _focused = v);
-            },
-            borderRadius: BorderRadius.circular(Radii.card),
-            child: Container(
-              constraints: const BoxConstraints(minHeight: 40),
-              padding: const EdgeInsets.symmetric(
-                horizontal: Spacing.md,
-                vertical: Spacing.sm,
-              ),
-              child: Row(
-                children: [
-                  if (widget.selected) ...[
-                    Icon(Icons.check, size: 16, color: s.onPrimary),
-                    const SizedBox(width: Spacing.sm),
-                  ],
-                  Expanded(
-                    child: Text(
-                      widget.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: t.bodyMedium?.copyWith(
-                        color: widget.selected ? s.onPrimary : s.onSurface,
-                        fontWeight: widget.selected
-                            ? FontWeight.w600
-                            : FontWeight.w400,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: Spacing.sm),
-                  Text(
-                    '${widget.count}',
-                    style: t.labelMedium?.copyWith(
-                      color: widget.selected
-                          ? s.onPrimary.withValues(alpha: 0.85)
-                          : s.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
             ),
           ),
         ),

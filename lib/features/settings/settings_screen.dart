@@ -7,6 +7,7 @@ import '../../data/app_version.dart';
 import '../../data/playlist_repository.dart';
 import '../../data/prefs_repository.dart';
 import '../../data/update_repository.dart';
+import 'widgets/developer_profile_card.dart';
 import 'widgets/settings_widgets.dart';
 
 class SettingsScreen extends ConsumerWidget {
@@ -69,6 +70,8 @@ class SettingsScreen extends ConsumerWidget {
             padding: const EdgeInsets.all(Spacing.lg),
             children: [
               Text(AppStrings.navSettings, style: t.titleLarge),
+              const SizedBox(height: Spacing.lg),
+              const DeveloperProfileCard(),
               const SizedBox(height: Spacing.xl),
               const SettingsSectionHeading(title: AppStrings.appearance),
               const SizedBox(height: Spacing.sm),

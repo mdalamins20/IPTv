@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 
 import '../strings.dart';
 import '../theme/tokens.dart';
+import '../widgets/app_brand_mark.dart';
+import 'animated_bottom_nav.dart';
 import 'breakpoints.dart';
 import 'expanded_sidebar.dart';
 
@@ -26,32 +28,9 @@ class AdaptiveShell extends StatelessWidget {
     return switch (size) {
       ScreenSize.compact => Scaffold(
         body: SafeArea(bottom: false, child: navigationShell),
-        bottomNavigationBar: DecoratedBox(
-          decoration: BoxDecoration(
-            color: s.surface,
-            border: Border(top: BorderSide(color: s.outlineVariant)),
-          ),
-          child: NavigationBar(
-            selectedIndex: navigationShell.currentIndex,
-            onDestinationSelected: _onSelectTab,
-            destinations: const [
-              NavigationDestination(
-                icon: Icon(Icons.tv_outlined),
-                selectedIcon: Icon(Icons.tv),
-                label: AppStrings.navChannels,
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.favorite_outline),
-                selectedIcon: Icon(Icons.favorite),
-                label: AppStrings.navFavorites,
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.settings_outlined),
-                selectedIcon: Icon(Icons.settings),
-                label: AppStrings.navSettings,
-              ),
-            ],
-          ),
+        bottomNavigationBar: AnimatedBottomNav(
+          selectedIndex: navigationShell.currentIndex,
+          onSelected: _onSelectTab,
         ),
       ),
       ScreenSize.medium => Scaffold(
@@ -67,27 +46,24 @@ class AdaptiveShell extends StatelessWidget {
                   selectedIndex: navigationShell.currentIndex,
                   onDestinationSelected: _onSelectTab,
                   labelType: NavigationRailLabelType.all,
-                  leading: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: Spacing.md),
-                    child: Text(
-                      AppStrings.appName,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
+                  leading: const Padding(
+                    padding: EdgeInsets.symmetric(vertical: Spacing.md),
+                    child: AppBrandMark(iconSize: 28, vertical: true),
                   ),
                   destinations: const [
                     NavigationRailDestination(
-                      icon: Icon(Icons.tv_outlined),
-                      selectedIcon: Icon(Icons.tv),
+                      icon: Icon(Icons.live_tv_outlined),
+                      selectedIcon: Icon(Icons.live_tv_rounded),
                       label: Text(AppStrings.navChannels),
                     ),
                     NavigationRailDestination(
-                      icon: Icon(Icons.favorite_outline),
-                      selectedIcon: Icon(Icons.favorite),
+                      icon: Icon(Icons.favorite_outline_rounded),
+                      selectedIcon: Icon(Icons.favorite_rounded),
                       label: Text(AppStrings.navFavorites),
                     ),
                     NavigationRailDestination(
                       icon: Icon(Icons.settings_outlined),
-                      selectedIcon: Icon(Icons.settings),
+                      selectedIcon: Icon(Icons.settings_rounded),
                       label: Text(AppStrings.navSettings),
                     ),
                   ],

@@ -29,13 +29,57 @@ abstract class PlayerEngine {
 class MediaKitPlayerEngine implements PlayerEngine {
   MediaKitPlayerEngine()
     : _player = Player(
-        configuration: const PlayerConfiguration(title: AppStrings.appName),
+        configuration: const PlayerConfiguration(
+          title: AppStrings.appName,
+          bufferSize: 48 * 1024 * 1024,
+        ),
       ) {
-    _videoController = VideoController(_player);
+    _videoController = VideoController(
+      _player,
+      configuration: const VideoControllerConfiguration(
+        enableHardwareAcceleration: true,
+      ),
+    );
+    _configureLowBandwidthStreaming();
   }
 
   final Player _player;
   late final VideoController _videoController;
+
+  void _configureLowBandwidthStreaming() {
+    final platform = _player.platform;
+    if (platform is! NativePlayer) return;
+
+    const props = <String, String>{
+      // Smooth caching & read-ahead cushion to prevent micro-stutters on slow net.
+      'cache': 'yes',
+      'cache-secs': '25',
+      'demuxer-readahead-secs': '20',
+      'demuxer-max-bytes': '50331648',
+      'demuxer-max-back-bytes': '8388608',
+      'cache-pause': 'yes',
+      'cache-pause-initial': 'yes',
+      'cache-pause-wait': '2',
+      // Fast channel startup + balanced adaptive HLS bitrate (~1.5 Mbps default;
+      // user can still pick higher/lower quality manually in Quality settings).
+      'hls-bitrate': '1500000',
+      'demuxer-lavf-probesize': '524288',
+      'demuxer-lavf-analyzeduration': '1.5',
+      'network-timeout': '12',
+      // Transparent mid-stream FFmpeg HTTP reconnect on mobile signal drops.
+      'demuxer-lavf-o':
+          'reconnect=1,reconnect_streamed=1,reconnect_on_network_error=1,'
+          'reconnect_on_http_error=4xx,5xx,reconnect_delay_max=4,'
+          'rw_timeout=10000000',
+      // Hardware decoding & smooth playback under load.
+      'hwdec': 'auto-safe',
+      'framedrop': 'vo',
+    };
+
+    for (final entry in props.entries) {
+      platform.setProperty(entry.key, entry.value).catchError((_) {});
+    }
+  }
 
   @override
   VideoController get videoController => _videoController;

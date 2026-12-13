@@ -5,7 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/strings.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/channel_number_badge.dart';
 import '../../../core/widgets/focus_ring.dart';
+
+export '../../../core/widgets/channel_number_badge.dart';
 import '../../../core/widgets/tally_dot.dart';
 import '../../../data/channel.dart';
 import '../../../data/prefs_repository.dart';
@@ -210,45 +213,6 @@ class _ChannelCardState extends State<ChannelCard> {
               curve: Motion.curve,
               child: card,
             ),
-    );
-  }
-}
-
-class ChannelNumberBadge extends StatelessWidget {
-  const ChannelNumberBadge({super.key, required this.number});
-
-  final int number;
-
-  @override
-  Widget build(BuildContext context) {
-    final s = Theme.of(context).colorScheme;
-    final t = Theme.of(context).textTheme;
-
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minWidth: 24, minHeight: 24),
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          color: s.surface.withValues(alpha: 0.92),
-          borderRadius: BorderRadius.circular(Radii.chip),
-          border: Border.all(color: s.outlineVariant),
-        ),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: Spacing.xs + 3,
-            vertical: 2,
-          ),
-          child: Center(
-            widthFactor: 1,
-            child: Text(
-              AppStrings.channelNumberLabel(number),
-              style: t.labelMedium?.copyWith(
-                color: s.onSurface,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ),
-      ),
     );
   }
 }

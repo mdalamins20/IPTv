@@ -31,12 +31,21 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      // Developer profile card appears at top of Settings.
+      expect(find.text(AppStrings.developerName), findsOneWidget);
+      expect(find.text(AppStrings.developerRole), findsOneWidget);
+
       // Switch theme to Dark.
+      await tester.scrollUntilVisible(find.text(AppStrings.themeDark), 200);
       await tester.tap(find.text(AppStrings.themeDark));
       await tester.pumpAndSettle();
       expect(PrefsRepository(prefs).readThemeMode(), ThemeMode.dark);
 
       // Clear favorites with confirmation.
+      await tester.scrollUntilVisible(
+        find.text(AppStrings.clearFavorites),
+        200,
+      );
       await tester.tap(find.text(AppStrings.clearFavorites));
       await tester.pumpAndSettle();
       await tester.tap(find.text(AppStrings.clear));
@@ -45,6 +54,7 @@ void main() {
       expect(find.text(AppStrings.favoritesCleared), findsOneWidget);
 
       // Clear recents with confirmation.
+      await tester.scrollUntilVisible(find.text(AppStrings.clearRecents), 200);
       await tester.tap(find.text(AppStrings.clearRecents));
       await tester.pumpAndSettle();
       await tester.tap(find.text(AppStrings.clear));

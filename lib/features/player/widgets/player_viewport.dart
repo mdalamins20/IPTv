@@ -106,7 +106,6 @@ class _PlayerViewportState extends State<PlayerViewport> {
 
   @override
   Widget build(BuildContext context) {
-    final s = Theme.of(context).colorScheme;
     final vc = widget.videoController;
     final brightness = widget.playerState.brightness;
     final aspectMode = widget.playerState.aspectMode;
@@ -152,28 +151,7 @@ class _PlayerViewportState extends State<PlayerViewport> {
               ),
             if (widget.playerState.showBufferingBar &&
                 widget.playerState.errorMessage == null)
-              IgnorePointer(
-                child: Center(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: InkColors.playerScrim,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: s.outlineVariant),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(Spacing.md),
-                      child: SizedBox(
-                        width: 32,
-                        height: 32,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 3,
-                          color: s.primary,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ),
+              PlayerBufferingRing(channel: widget.channel),
             if (widget.playerState.errorMessage != null && !widget.isInPip)
               ColoredBox(
                 color: InkColors.playerScrim,

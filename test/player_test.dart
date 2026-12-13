@@ -430,7 +430,7 @@ void main() {
         );
 
         // Fullscreen button is visible even on Android (defaultTargetPlatform).
-        expect(find.byTooltip(AppStrings.exitFullscreen), findsOneWidget);
+        expect(find.byTooltip(AppStrings.enterFullscreen), findsOneWidget);
 
         // Press A to cycle aspect ratio -> Fill (cover).
         await tester.sendKeyEvent(LogicalKeyboardKey.keyA);

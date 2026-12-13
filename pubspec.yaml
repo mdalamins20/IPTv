@@ -35,6 +35,8 @@ flutter:
 
   assets:
     - assets/playlists/channels.m3u
+    - assets/icon/app_icon.png
+    - assets/images/developer.jpg
 
   fonts:
     - family: IBMPlexSans

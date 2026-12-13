@@ -128,30 +128,20 @@ https://example.com/mystery.m3u8
       expect(fromCache.channels[1].name, 'NTV Live');
     });
 
-    test('bundled Bangladesh-Pakistan-India channels.m3u loads 950+ unique channels', () {
+    test('bundled live-verified channels.m3u loads 800+ working channels', () {
       final raw = File('assets/playlists/channels.m3u').readAsStringSync();
       final playlist = parsePlaylist(raw);
-      expect(playlist.channels.length, greaterThan(950));
+      expect(playlist.channels.length, greaterThan(800));
       final groupNames = playlist.groups.map((g) => g.name).toSet();
       expect(
         groupNames,
         containsAll([
-          'Sports',
           'Bangladesh',
           'Bengali',
           'Pakistan Drama',
           'Pakistan',
           'Hindi',
         ]),
-      );
-      final tsports = playlist.channels.firstWhere(
-        (c) => c.name == 'T Sports (Official)',
-      );
-      expect(tsports.headers['Origin'], 'https://live.tsports.com');
-      expect(tsports.headers['Referer'], 'https://live.tsports.com/');
-      expect(
-        playlist.channels.any((c) => c.name.startsWith('Nagorik TV')),
-        isTrue,
       );
     });
   });

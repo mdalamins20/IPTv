@@ -83,6 +83,8 @@ abstract final class AppStrings {
       'This channel is not in the current playlist.';
 
   // Settings & About
+  static const developerName = 'Muhammad Hasanat';
+  static const developerRole = 'Developer';
   static const appearance = 'Appearance';
   static const theme = 'Theme';
   static const themeSystem = 'System';

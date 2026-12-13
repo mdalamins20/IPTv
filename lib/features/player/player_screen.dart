@@ -41,7 +41,7 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
 
   bool _controlsVisible = true;
   bool _sidePanelOpen = false;
-  late bool _isFullscreen = isMobilePlayerPlatform;
+  bool _isFullscreen = false;
   bool _isInPip = false;
   String _digitBuffer = '';
   String? _statusBadge;
@@ -51,7 +51,6 @@ class _PlayerScreenState extends ConsumerState<PlayerScreen> {
   void initState() {
     super.initState();
     WakelockPlus.enable().catchError((_) {});
-    if (isMobilePlayerPlatform) enterMobilePlayerMode();
     registerPipModeListener((inPip) {
       if (mounted) setState(() => _isInPip = inPip);
     });

@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 
 import '../../../core/strings.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/widgets/channel_number_badge.dart';
 import '../../../core/widgets/tally_dot.dart';
 import '../../../data/channel.dart';
 import '../player_state.dart';
 import 'player_control_bar.dart';
+import 'player_hud.dart';
 
 class PlayerControlsOverlay extends StatelessWidget {
   const PlayerControlsOverlay({
@@ -78,7 +80,7 @@ class PlayerControlsOverlay extends StatelessWidget {
               left: 0,
               right: 0,
               top: 0,
-              height: 120,
+              height: 88,
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -96,7 +98,7 @@ class PlayerControlsOverlay extends StatelessWidget {
               left: 0,
               right: 0,
               bottom: 0,
-              height: 120,
+              height: 88,
               child: DecoratedBox(
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -189,11 +191,13 @@ class _TopBar extends StatelessWidget {
       child: Row(
         children: [
           CircleControlButton(
-            icon: Icons.arrow_back,
+            icon: Icons.arrow_back_rounded,
             tooltip: AppStrings.back,
             onPressed: onBack,
             size: btnSize,
           ),
+          SizedBox(width: compact ? Spacing.sm : Spacing.md),
+          PlayerChannelAvatar(channel: channel, size: compact ? 32 : 38),
           SizedBox(width: compact ? Spacing.sm : Spacing.md),
           Expanded(
             child: Column(
@@ -202,40 +206,12 @@ class _TopBar extends StatelessWidget {
               children: [
                 Row(
                   children: [
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(
-                        minWidth: 24,
-                        minHeight: 22,
-                      ),
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: InkColors.playerButtonSurface,
-                          borderRadius: BorderRadius.circular(Radii.chip),
-                          border: Border.all(
-                            color: InkColors.playerOnOverlay.withValues(
-                              alpha: 0.24,
-                            ),
-                          ),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: Spacing.xs + 3,
-                            vertical: 1,
-                          ),
-                          child: Center(
-                            widthFactor: 1,
-                            child: Text(
-                              AppStrings.channelNumberLabel(channel.number),
-                              style: t.labelMedium?.copyWith(
-                                color: InkColors.playerOnOverlay,
-                                fontWeight: FontWeight.w600,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
+                    ChannelNumberBadge(
+                      number: channel.number,
+                      onDarkOverlay: true,
+                      size: 24,
                     ),
-                    const SizedBox(width: Spacing.sm),
+                    const SizedBox(width: Spacing.xs + 2),
                     Flexible(
                       child: Text(
                         channel.name,
@@ -264,21 +240,21 @@ class _TopBar extends StatelessWidget {
           ),
           SizedBox(width: gap),
           CircleControlButton(
-            icon: Icons.dialpad,
+            icon: Icons.settings_remote_rounded,
             tooltip: AppStrings.remoteControl,
             onPressed: onOpenRemote,
             size: btnSize,
           ),
           SizedBox(width: gap),
           CircleControlButton(
-            icon: Icons.aspect_ratio,
+            icon: Icons.aspect_ratio_rounded,
             tooltip: '${AppStrings.aspectRatio}: ${aspectMode.label}',
             onPressed: onCycleAspect,
             size: btnSize,
           ),
           SizedBox(width: gap),
           CircleControlButton(
-            icon: Icons.picture_in_picture_alt_outlined,
+            icon: Icons.picture_in_picture_alt_rounded,
             tooltip: AppStrings.pipMode,
             onPressed: onTogglePip,
             size: btnSize,
@@ -286,7 +262,7 @@ class _TopBar extends StatelessWidget {
           if (isDesktop) ...[
             SizedBox(width: gap),
             CircleControlButton(
-              icon: Icons.keyboard_outlined,
+              icon: Icons.keyboard_rounded,
               tooltip: AppStrings.keyboardShortcuts,
               onPressed: onShowShortcuts,
               size: btnSize,
