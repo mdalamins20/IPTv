@@ -98,6 +98,25 @@ jobs:
           flutter-version: '3.47.8'
           channel: stable
           cache: true
+      - name: Configure persistent Android release signing
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ] && [ -n "$KEYSTORE_PASS" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASS" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > android/iptv-release.jks
+            cat <<EOF > android/key.properties
+          storePassword=${KEYSTORE_PASS}
+          keyPassword=${KEY_PASS}
+          keyAlias=${KEY_ALIAS}
+          storeFile=iptv-release.jks
+          EOF
+            echo "Using persistent release keystore for seamless in-app upgrades."
+          else
+            echo "::warning::ANDROID_KEYSTORE_* secrets not configured; falling back to ephemeral debug key."
+          fi
       - run: flutter pub get
       - run: |
           flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols \
@@ -117,7 +136,7 @@ jobs:
           path: release-assets/*.apk
 
   build-linux:
-    name: Build Linux
+    name: Build Linux Installer (.deb)
     needs: prepare-version
     runs-on: ubuntu-latest
     steps:
@@ -137,17 +156,43 @@ jobs:
             --build-name=${{ needs.prepare-version.outputs.build_name }} \
             --build-number=${{ needs.prepare-version.outputs.build_number }} \
             --dart-define=APP_VERSION=${{ needs.prepare-version.outputs.version_display }}
-      - name: Archive Linux bundle
+      - name: Package Linux .deb installer
         run: |
-          mkdir -p release-assets
-          tar -czf "release-assets/iptv-${{ needs.prepare-version.outputs.file_version }}-linux-x64.tar.gz" -C build/linux/x64/release bundle
+          VER="${{ needs.prepare-version.outputs.file_version }}"
+          DEB_VER="${{ needs.prepare-version.outputs.build_name }}-${{ needs.prepare-version.outputs.windows_build_number }}"
+          PKG="build/deb-pkg"
+          mkdir -p "${PKG}/DEBIAN" "${PKG}/opt/iptv" "${PKG}/usr/bin" "${PKG}/usr/share/applications" "${PKG}/usr/share/icons/hicolor/512x512/apps" release-assets
+          cp -r build/linux/x64/release/bundle/* "${PKG}/opt/iptv/"
+          ln -s /opt/iptv/iptv "${PKG}/usr/bin/iptv"
+          cp assets/icon/app_icon.png "${PKG}/usr/share/icons/hicolor/512x512/apps/iptv.png"
+          cat <<EOF > "${PKG}/usr/share/applications/iptv.desktop"
+          [Desktop Entry]
+          Name=iptv
+          Comment=Free open-source live TV player
+          Exec=/opt/iptv/iptv
+          Icon=iptv
+          Terminal=false
+          Type=Application
+          Categories=AudioVideo;Video;TV;
+          EOF
+          cat <<EOF > "${PKG}/DEBIAN/control"
+          Package: iptv
+          Version: ${DEB_VER}
+          Section: video
+          Priority: optional
+          Architecture: amd64
+          Depends: libgtk-3-0, libmpv2 | libmpv1
+          Maintainer: iptv <noreply@github.com>
+          Description: Free open-source live TV player built with Flutter
+          EOF
+          dpkg-deb --build --root-owner-group "${PKG}" "release-assets/iptv-${VER}-linux-x64.deb"
       - uses: actions/upload-artifact@v4
         with:
-          name: iptv-linux-bundle
-          path: release-assets/*.tar.gz
+          name: iptv-linux-installer
+          path: release-assets/*.deb
 
   build-macos:
-    name: Build macOS
+    name: Build macOS Installer (.dmg)
     needs: prepare-version
     runs-on: macos-latest
     steps:
@@ -163,17 +208,20 @@ jobs:
             --build-name=${{ needs.prepare-version.outputs.build_name }} \
             --build-number=${{ needs.prepare-version.outputs.build_number }} \
             --dart-define=APP_VERSION=${{ needs.prepare-version.outputs.version_display }}
-      - name: Archive macOS app
+      - name: Package macOS .dmg installer
         run: |
-          mkdir -p release-assets
-          ditto -c -k --sequesterRsrc --keepParent build/macos/Build/Products/Release/iptv.app "release-assets/iptv-${{ needs.prepare-version.outputs.file_version }}-macos.zip"
+          mkdir -p release-assets dmg-staging
+          cp -R build/macos/Build/Products/Release/iptv.app dmg-staging/iptv.app
+          ln -s /Applications dmg-staging/Applications
+          hdiutil create -volname "iptv" -srcfolder dmg-staging -ov -format UDZO \
+            "release-assets/iptv-${{ needs.prepare-version.outputs.file_version }}-macos.dmg"
       - uses: actions/upload-artifact@v4
         with:
-          name: iptv-macos-app
-          path: release-assets/*.zip
+          name: iptv-macos-installer
+          path: release-assets/*.dmg
 
   build-windows:
-    name: Build Windows
+    name: Build Windows Installer (Inno Setup)
     needs: prepare-version
     runs-on: windows-latest
     steps:
@@ -194,15 +242,22 @@ jobs:
             --build-name=${{ needs.prepare-version.outputs.build_name }} `
             --build-number=${{ needs.prepare-version.outputs.windows_build_number }} `
             --dart-define=APP_VERSION=${{ needs.prepare-version.outputs.version_display }}
-      - name: Archive Windows bundle
+      - name: Build Inno Setup installer (.exe)
         shell: pwsh
         run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+          }
           New-Item -ItemType Directory -Force -Path release-assets | Out-Null
-          Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath "release-assets/iptv-${{ needs.prepare-version.outputs.file_version }}-windows-x64.zip"
+          & $iscc `
+            "/DMyAppVersion=${{ needs.prepare-version.outputs.version_display }}" `
+            "/DOutputBaseFilename=iptv-${{ needs.prepare-version.outputs.file_version }}-windows-x64-setup" `
+            "windows\installer\iptv_setup.iss"
       - uses: actions/upload-artifact@v4
         with:
-          name: iptv-windows-bundle
-          path: release-assets/*.zip
+          name: iptv-windows-installer
+          path: release-assets/*-setup.exe
 
   build-ios:
     name: Build iOS (unsigned IPA)

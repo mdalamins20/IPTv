@@ -164,9 +164,9 @@ class UpdateRepository {
         _ => 'iptv-$fileVer-android-64bit-arm64-v8a.apk',
       },
       TargetPlatform.iOS => 'iptv-$fileVer-ios-unsigned.ipa',
-      TargetPlatform.windows => 'iptv-$fileVer-windows-x64.zip',
-      TargetPlatform.linux => 'iptv-$fileVer-linux-x64.tar.gz',
-      TargetPlatform.macOS => 'iptv-$fileVer-macos.zip',
+      TargetPlatform.windows => 'iptv-$fileVer-windows-x64-setup.exe',
+      TargetPlatform.linux => 'iptv-$fileVer-linux-x64.deb',
+      TargetPlatform.macOS => 'iptv-$fileVer-macos.dmg',
       _ => null,
     };
   }
@@ -185,9 +185,19 @@ class UpdateRepository {
         _ => const ['arm64-v8a.apk', '64bit', '.apk'],
       },
       TargetPlatform.iOS => const ['ios-unsigned.ipa', '.ipa'],
-      TargetPlatform.windows => const ['windows-x64.zip', '.exe', '.msix'],
-      TargetPlatform.linux => const ['linux-x64.tar.gz', '.AppImage'],
-      TargetPlatform.macOS => const ['macos.zip', '.dmg'],
+      TargetPlatform.windows => const [
+        'windows-x64-setup.exe',
+        '.exe',
+        'windows-x64.zip',
+        '.msix',
+      ],
+      TargetPlatform.linux => const [
+        'linux-x64.deb',
+        '.deb',
+        'linux-x64.tar.gz',
+        '.AppImage',
+      ],
+      TargetPlatform.macOS => const ['macos.dmg', '.dmg', 'macos.zip'],
       _ => const <String>[],
     };
 

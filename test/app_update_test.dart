@@ -93,8 +93,17 @@ void main() {
                       'https://example.com/ios-unsigned.ipa',
                 },
                 {
-                  'name': 'iptv-2026.12.13.3-windows-x64.zip',
-                  'browser_download_url': 'https://example.com/windows-x64.zip',
+                  'name': 'iptv-2026.12.13.3-windows-x64-setup.exe',
+                  'browser_download_url':
+                      'https://example.com/windows-x64-setup.exe',
+                },
+                {
+                  'name': 'iptv-2026.12.13.3-linux-x64.deb',
+                  'browser_download_url': 'https://example.com/linux-x64.deb',
+                },
+                {
+                  'name': 'iptv-2026.12.13.3-macos.dmg',
+                  'browser_download_url': 'https://example.com/macos.dmg',
                 },
               ],
             }),
@@ -123,7 +132,13 @@ void main() {
         expect(ios!.downloadUrl, 'https://example.com/ios-unsigned.ipa');
 
         final win = await repo.checkForUpdate(platform: TargetPlatform.windows);
-        expect(win!.downloadUrl, 'https://example.com/windows-x64.zip');
+        expect(win!.downloadUrl, 'https://example.com/windows-x64-setup.exe');
+
+        final linux = await repo.checkForUpdate(platform: TargetPlatform.linux);
+        expect(linux!.downloadUrl, 'https://example.com/linux-x64.deb');
+
+        final macos = await repo.checkForUpdate(platform: TargetPlatform.macOS);
+        expect(macos!.downloadUrl, 'https://example.com/macos.dmg');
       },
     );
 

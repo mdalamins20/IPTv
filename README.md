@@ -111,7 +111,17 @@ Every push to `main` (or manual **Run workflow** trigger) automatically builds a
 - Subsequent builds on the same day: `2026.12.13+2`, `2026.12.13+3`, …
 - Next day resets automatically to `2026.12.14+1`
 
-Release artifacts for **Android APKs (64-bit `arm64-v8a`, 32-bit `armeabi-v7a`, `x86_64`), iOS (unsigned `.ipa`), Linux, macOS, and Windows** are published directly to [GitHub Releases](https://github.com/mdalamins20/IPTv/releases). The app checks GitHub Releases automatically in the background (with a rate-limit-free redirect fallback) and shows an **Update available** banner + **Settings → About → Check for updates**.
+Release artifacts for **Android APKs (64-bit `arm64-v8a`, 32-bit `armeabi-v7a`, `x86_64`), Windows Installer (`-windows-x64-setup.exe` via Inno Setup), Linux Installer (`.deb`), macOS Installer (`.dmg`), and iOS (unsigned `.ipa`)** are published directly to [GitHub Releases](https://github.com/mdalamins20/IPTv/releases). Release builds check GitHub Releases automatically and download + install updates in-app.
+
+> **Android seamless in-place updates:** Add `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, and `ANDROID_KEY_PASSWORD` under **GitHub → Settings → Secrets and variables → Actions** so every release APK is signed with the same certificate. Local builds read `android/key.properties` (gitignored).
+
+### Building the Windows installer locally
+
+Install [Inno Setup 6](https://jrsoftware.org/isdl.php) (`winget install JRSoftware.InnoSetup`) and run:
+
+```powershell
+.\windows\installer\build_installer.ps1
+```
 
 ## Testing & verification
 

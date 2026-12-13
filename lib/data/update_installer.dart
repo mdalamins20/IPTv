@@ -97,13 +97,19 @@ class UpdateInstaller {
     }
 
     if (Platform.isWindows) {
-      return _installWindowsZip(file);
+      return file.path.toLowerCase().endsWith('.exe')
+          ? _installWindowsSetupExe(file)
+          : _installWindowsZip(file);
     }
     if (Platform.isLinux) {
-      return _installLinuxTarball(file);
+      return file.path.toLowerCase().endsWith('.deb')
+          ? _openLinuxDeb(file)
+          : _installLinuxTarball(file);
     }
     if (Platform.isMacOS) {
-      return _installMacOsZip(file);
+      return file.path.toLowerCase().endsWith('.dmg')
+          ? _openMacOsDmg(file)
+          : _installMacOsZip(file);
     }
 
     // iOS sandboxing forbids self-installing unsigned IPAs directly; open the
@@ -116,6 +122,19 @@ class UpdateInstaller {
       return UpdateInstallOutcome.openedExternally;
     }
     return UpdateInstallOutcome.failed;
+  }
+
+  Future<UpdateInstallOutcome> _installWindowsSetupExe(File setupExe) async {
+    try {
+      await Process.start(setupExe.path, const [
+        '/SILENT',
+        '/CLOSEAPPLICATIONS',
+      ], mode: ProcessStartMode.detached);
+      exitApplication();
+      return UpdateInstallOutcome.restarting;
+    } catch (_) {
+      return UpdateInstallOutcome.failed;
+    }
   }
 
   Future<UpdateInstallOutcome> _installWindowsZip(File zipFile) async {
@@ -151,6 +170,17 @@ class UpdateInstaller {
     }
   }
 
+  Future<UpdateInstallOutcome> _openLinuxDeb(File debFile) async {
+    try {
+      await Process.start('xdg-open', [
+        debFile.path,
+      ], mode: ProcessStartMode.detached);
+      return UpdateInstallOutcome.started;
+    } catch (_) {
+      return UpdateInstallOutcome.failed;
+    }
+  }
+
   Future<UpdateInstallOutcome> _installLinuxTarball(File tarFile) async {
     try {
       final exePath = Platform.resolvedExecutable;
@@ -168,6 +198,17 @@ class UpdateInstaller {
       ], mode: ProcessStartMode.detached);
       exitApplication();
       return UpdateInstallOutcome.restarting;
+    } catch (_) {
+      return UpdateInstallOutcome.failed;
+    }
+  }
+
+  Future<UpdateInstallOutcome> _openMacOsDmg(File dmgFile) async {
+    try {
+      await Process.start('open', [
+        dmgFile.path,
+      ], mode: ProcessStartMode.detached);
+      return UpdateInstallOutcome.started;
     } catch (_) {
       return UpdateInstallOutcome.failed;
     }

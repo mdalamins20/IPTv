@@ -1,7 +1,7 @@
 /// Build version passed via `--dart-define=APP_VERSION=YYYY.MM.DD+N` in CI.
 const String kCurrentAppVersion = String.fromEnvironment(
   'APP_VERSION',
-  defaultValue: '2026.12.13+1',
+  defaultValue: '2026.12.13+4',
 );
 
 /// Comparable date-based (or semver) version like `2026.12.13+2` or `v2026.12.13+1`.

@@ -1,9 +1,17 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'update_repository.dart';
+
+/// Optional override to test automatic forced update checks in debug builds:
+/// `flutter run --dart-define=FORCE_UPDATE_CHECK=true`
+const bool kForceUpdateCheckInDebug = bool.fromEnvironment(
+  'FORCE_UPDATE_CHECK',
+  defaultValue: false,
+);
 
 enum UpdatePhase { idle, downloading, installing, permissionRequired, error }
 
@@ -53,7 +61,9 @@ class UpdateCheckState {
 }
 
 final updateRepositoryProvider = Provider<UpdateRepository>((ref) {
-  return const UpdateRepository(enableAutoCheck: true);
+  return const UpdateRepository(
+    enableAutoCheck: kReleaseMode || kForceUpdateCheckInDebug,
+  );
 });
 
 final updateInstallerProvider = Provider<UpdateInstaller>((ref) {
