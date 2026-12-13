@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/strings.dart';
 import '../../core/theme/tokens.dart';
+import '../../data/playlist_repository.dart';
 import '../../data/prefs_repository.dart';
 import 'widgets/settings_widgets.dart';
 
@@ -51,6 +52,8 @@ class SettingsScreen extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
     final favoriteCount = ref.watch(favoritesProvider.select((s) => s.length));
     final recentCount = ref.watch(recentsProvider.select((s) => s.length));
+    final isSyncing = ref.watch(playlistSyncingProvider);
+    final lastSync = ref.watch(lastPlaylistSyncProvider);
     final t = Theme.of(context).textTheme;
 
     return FocusTraversalGroup(
@@ -109,6 +112,33 @@ class SettingsScreen extends ConsumerWidget {
               SettingsPanel(
                 child: Column(
                   children: [
+                    SettingsRow(
+                      title: AppStrings.refreshPlaylist,
+                      subtitle: AppStrings.refreshPlaylistSubtitle,
+                      trailingText: isSyncing
+                          ? AppStrings.refreshingPlaylist
+                          : AppStrings.lastUpdatedLabel(lastSync),
+                      enabled: !isSyncing,
+                      onTap: () async {
+                        final ok = await ref
+                            .read(playlistProvider.notifier)
+                            .refreshLive();
+                        if (context.mounted) {
+                          ScaffoldMessenger.of(context)
+                            ..hideCurrentSnackBar()
+                            ..showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  ok
+                                      ? AppStrings.playlistUpdated
+                                      : AppStrings.playlistUpdateFailed,
+                                ),
+                              ),
+                            );
+                        }
+                      },
+                    ),
+                    const Divider(),
                     SettingsRow(
                       title: AppStrings.clearFavorites,
                       subtitle: AppStrings.clearFavoritesSubtitle,

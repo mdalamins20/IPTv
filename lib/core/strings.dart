@@ -63,6 +63,14 @@ abstract final class AppStrings {
   static const themeLight = 'Light';
   static const themeDark = 'Dark';
   static const dataSection = 'Data';
+  static const refreshPlaylist = 'Refresh playlist';
+  static const refreshPlaylistSubtitle =
+      'Update Bangladesh, India, and Bengali channels from live sources.';
+  static const refreshingPlaylist = 'Updating…';
+  static const playlistUpdated = 'Playlist updated';
+  static const playlistUpdateFailed =
+      "Couldn't reach live sources. Using saved channels.";
+  static const playlistSourceBundled = 'Bundled';
   static const clearFavorites = 'Clear favorites';
   static const clearFavoritesSubtitle = 'Remove all saved favorite channels.';
   static const clearRecents = 'Clear recents';
@@ -100,4 +108,11 @@ abstract final class AppStrings {
 
   static String channelSemantics(int number, String name) =>
       'Channel $number, $name';
+
+  static String lastUpdatedLabel(DateTime? syncedAt) {
+    if (syncedAt == null) return playlistSourceBundled;
+    final h = syncedAt.hour.toString().padLeft(2, '0');
+    final m = syncedAt.minute.toString().padLeft(2, '0');
+    return '$h:$m';
+  }
 }

@@ -5,6 +5,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 const _kFavoritesKey = 'iptv_favorites';
 const _kRecentsKey = 'iptv_recents';
 const _kThemeModeKey = 'iptv_theme_mode';
+const _kLastSyncKey = 'iptv_last_sync_ms';
 const kMaxRecents = 20;
 
 class PrefsRepository {
@@ -51,6 +52,16 @@ class PrefsRepository {
       ThemeMode.system => 'system',
     };
     await _prefs?.setString(_kThemeModeKey, value);
+  }
+
+  DateTime? readLastSync() {
+    final ms = _prefs?.getInt(_kLastSyncKey);
+    if (ms == null) return null;
+    return DateTime.fromMillisecondsSinceEpoch(ms);
+  }
+
+  Future<void> writeLastSync(DateTime time) async {
+    await _prefs?.setInt(_kLastSyncKey, time.millisecondsSinceEpoch);
   }
 }
 
@@ -132,3 +143,21 @@ class ThemeModeNotifier extends Notifier<ThemeMode> {
 final themeModeProvider = NotifierProvider<ThemeModeNotifier, ThemeMode>(
   ThemeModeNotifier.new,
 );
+
+class LastPlaylistSyncNotifier extends Notifier<DateTime?> {
+  @override
+  DateTime? build() {
+    return ref.watch(prefsRepositoryProvider).readLastSync();
+  }
+
+  void setSyncedNow() {
+    final now = DateTime.now();
+    state = now;
+    ref.read(prefsRepositoryProvider).writeLastSync(now);
+  }
+}
+
+final lastPlaylistSyncProvider =
+    NotifierProvider<LastPlaylistSyncNotifier, DateTime?>(
+      LastPlaylistSyncNotifier.new,
+    );
