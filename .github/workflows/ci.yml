@@ -33,6 +33,7 @@ jobs:
     outputs:
       build_name: ${{ steps.ver.outputs.build_name }}
       build_number: ${{ steps.ver.outputs.build_number }}
+      windows_build_number: ${{ steps.ver.outputs.windows_build_number }}
       version_display: ${{ steps.ver.outputs.version_display }}
       tag_name: ${{ steps.ver.outputs.tag_name }}
       file_version: ${{ steps.ver.outputs.file_version }}
@@ -62,6 +63,7 @@ jobs:
           FILE_VERSION="${DATE}.${NEXT_N}"
           echo "build_name=${DATE}" >> "$GITHUB_OUTPUT"
           echo "build_number=${BUILD_NUMBER}" >> "$GITHUB_OUTPUT"
+          echo "windows_build_number=${NEXT_N}" >> "$GITHUB_OUTPUT"
           echo "version_display=${VERSION_DISPLAY}" >> "$GITHUB_OUTPUT"
           echo "tag_name=${TAG_NAME}" >> "$GITHUB_OUTPUT"
           echo "file_version=${FILE_VERSION}" >> "$GITHUB_OUTPUT"
@@ -162,18 +164,21 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.47.8'
-          channel: stable
-          cache: true
-      - run: flutter pub get
+      - name: Install Flutter 3.47.8 (Windows)
+        shell: pwsh
+        run: |
+          curl.exe -fsSL -o flutter.zip "https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_3.47.8-stable.zip"
+          7z x flutter.zip -oC:\ -y | Out-Null
+          Remove-Item flutter.zip -Force
+          "C:\flutter\bin" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - shell: pwsh
+        run: flutter pub get
       - name: Build Windows release
         shell: pwsh
         run: |
           flutter build windows --release `
             --build-name=${{ needs.prepare-version.outputs.build_name }} `
-            --build-number=${{ needs.prepare-version.outputs.build_number }} `
+            --build-number=${{ needs.prepare-version.outputs.windows_build_number }} `
             --dart-define=APP_VERSION=${{ needs.prepare-version.outputs.version_display }}
       - name: Archive Windows bundle
         shell: pwsh
