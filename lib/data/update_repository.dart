@@ -131,7 +131,8 @@ class UpdateRepository {
     if (rawAssets is! List<Object?>) return null;
 
     final suffixes = switch (platform) {
-      TargetPlatform.android => const ['arm64-v8a.apk', '.apk'],
+      TargetPlatform.android => const ['arm64-v8a.apk', '64bit.apk', '.apk'],
+      TargetPlatform.iOS => const ['ios-unsigned.ipa', '.ipa'],
       TargetPlatform.windows => const ['windows-x64.zip', '.exe', '.msix'],
       TargetPlatform.linux => const ['linux-x64.tar.gz', '.AppImage'],
       TargetPlatform.macOS => const ['macos.zip', '.dmg'],

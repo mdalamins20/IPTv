@@ -86,16 +86,16 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: |
-          flutter build apk --release --split-per-abi \
+          flutter build apk --release --split-per-abi --obfuscate --split-debug-info=build/symbols \
             --build-name=${{ needs.prepare-version.outputs.build_name }} \
             --build-number=${{ needs.prepare-version.outputs.build_number }} \
             --dart-define=APP_VERSION=${{ needs.prepare-version.outputs.version_display }}
-      - name: Package versioned APKs
+      - name: Package split-per-ABI APKs (64-bit & 32-bit)
         run: |
           mkdir -p release-assets
           VER="${{ needs.prepare-version.outputs.file_version }}"
-          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "release-assets/iptv-${VER}-android-arm64-v8a.apk"
-          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk "release-assets/iptv-${VER}-android-armeabi-v7a.apk"
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "release-assets/iptv-${VER}-android-64bit-arm64-v8a.apk"
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk "release-assets/iptv-${VER}-android-32bit-armeabi-v7a.apk"
           cp build/app/outputs/flutter-apk/app-x86_64-release.apk "release-assets/iptv-${VER}-android-x86_64.apk"
       - uses: actions/upload-artifact@v4
         with:
@@ -191,7 +191,7 @@ jobs:
           path: release-assets/*.zip
 
   build-ios:
-    name: Build iOS (no codesign)
+    name: Build iOS (unsigned IPA)
     needs: prepare-version
     runs-on: macos-latest
     steps:
@@ -207,6 +207,15 @@ jobs:
             --build-name=${{ needs.prepare-version.outputs.build_name }} \
             --build-number=${{ needs.prepare-version.outputs.build_number }} \
             --dart-define=APP_VERSION=${{ needs.prepare-version.outputs.version_display }}
+      - name: Package unsigned iOS IPA
+        run: |
+          mkdir -p Payload release-assets
+          cp -r build/ios/iphoneos/Runner.app Payload/Runner.app
+          zip -r -y "release-assets/iptv-${{ needs.prepare-version.outputs.file_version }}-ios-unsigned.ipa" Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: iptv-ios-ipa
+          path: release-assets/*.ipa
 
   release:
     name: Publish GitHub Release

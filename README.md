@@ -103,7 +103,7 @@ Every push to `main` (or manual **Run workflow** trigger) automatically builds a
 - Subsequent builds on the same day: `2026.12.13+2`, `2026.12.13+3`, …
 - Next day resets automatically to `2026.12.14+1`
 
-Release artifacts for **Android APKs, Linux, macOS, and Windows** are published directly to [GitHub Releases](https://github.com/mdalamins20/IPTv/releases). The app checks GitHub Releases automatically in the background (with a rate-limit-free redirect fallback) and shows an **Update available** banner + **Settings → About → Check for updates**.
+Release artifacts for **Android APKs (64-bit `arm64-v8a`, 32-bit `armeabi-v7a`, `x86_64`), iOS (unsigned `.ipa`), Linux, macOS, and Windows** are published directly to [GitHub Releases](https://github.com/mdalamins20/IPTv/releases). The app checks GitHub Releases automatically in the background (with a rate-limit-free redirect fallback) and shows an **Update available** banner + **Settings → About → Check for updates**.
 
 ## Testing & verification
 

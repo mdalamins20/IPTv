@@ -40,9 +40,18 @@ void main() {
               'body': 'Improved player controls.',
               'assets': [
                 {
-                  'name': 'iptv-2026.12.13.2-android-arm64-v8a.apk',
+                  'name': 'iptv-2026.12.13.2-android-64bit-arm64-v8a.apk',
                   'browser_download_url':
                       'https://example.com/android-arm64.apk',
+                },
+                {
+                  'name': 'iptv-2026.12.13.2-android-32bit-armeabi-v7a.apk',
+                  'browser_download_url': 'https://example.com/android-v7a.apk',
+                },
+                {
+                  'name': 'iptv-2026.12.13.2-ios-unsigned.ipa',
+                  'browser_download_url':
+                      'https://example.com/ios-unsigned.ipa',
                 },
                 {
                   'name': 'iptv-2026.12.13.2-windows-x64.zip',
@@ -68,6 +77,11 @@ void main() {
           androidUpdate.downloadUrl,
           'https://example.com/android-arm64.apk',
         );
+
+        final iosUpdate = await repo.checkForUpdate(
+          platform: TargetPlatform.iOS,
+        );
+        expect(iosUpdate!.downloadUrl, 'https://example.com/ios-unsigned.ipa');
 
         final windowsUpdate = await repo.checkForUpdate(
           platform: TargetPlatform.windows,
