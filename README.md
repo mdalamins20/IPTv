@@ -30,11 +30,12 @@ sudo apt install libmpv-dev mpv libgtk-3-dev
 
 ## Playlist & live auto-update
 
-The app bundles an offline-ready Bangladesh & India playlist at `assets/playlists/channels.m3u` for instant startup (<1 s) with zero network blocking, and automatically refreshes channels in the background from the open-source `iptv-org` live feeds (cached locally for offline use):
+The app bundles an offline-ready Bangladesh, Pakistan & India playlist at `assets/playlists/channels.m3u` for instant startup (<1 s) with zero network blocking, and automatically refreshes channels in the background from the open-source `iptv-org` live feeds (preserving bundled channels and caching locally for offline use):
 
 - Bangladesh: `https://iptv-org.github.io/iptv/countries/bd.m3u`
-- India: `https://iptv-org.github.io/iptv/countries/in.m3u`
 - Bengali: `https://iptv-org.github.io/iptv/languages/ben.m3u`
+- Pakistan: `https://iptv-org.github.io/iptv/countries/pk.m3u`
+- India: `https://iptv-org.github.io/iptv/countries/in.m3u`
 
 You can also trigger a manual sync anytime from **Settings → Refresh playlist**, or swap `assets/playlists/channels.m3u` and rebuild to customize the bundled fallback.
 

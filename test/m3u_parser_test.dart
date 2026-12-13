@@ -56,6 +56,32 @@ http://example.com/sports2.m3u8
       expect(channels[1].headers, isEmpty);
     });
 
+    test('parses http-origin and pipe-delimited URL headers', () {
+      const m3u = '''
+#EXTM3U
+#EXTINF:-1 tvg-id="ts1" group-title="Sports",T Sports (Official)
+#EXTVLCOPT:http-user-agent=PlayerUA/1.0
+#EXTVLCOPT:http-referrer=https://live.tsports.com/
+#EXTVLCOPT:http-origin=https://live.tsports.com
+https://live.tsports.com/live/playlist.m3u8
+#EXTINF:-1 tvg-id="ts2" group-title="Sports",T Sports Pipe
+https://live.tsports.com/live/alt.m3u8|Origin=https://live.tsports.com&referer=https://live.tsports.com/&user-agent=PipeUA/2.0
+''';
+      final channels = parseM3u(m3u);
+      expect(channels, hasLength(2));
+      expect(channels[0].headers, {
+        'User-Agent': 'PlayerUA/1.0',
+        'Referer': 'https://live.tsports.com/',
+        'Origin': 'https://live.tsports.com',
+      });
+      expect(channels[1].url, 'https://live.tsports.com/live/alt.m3u8');
+      expect(channels[1].headers, {
+        'Origin': 'https://live.tsports.com',
+        'Referer': 'https://live.tsports.com/',
+        'User-Agent': 'PipeUA/2.0',
+      });
+    });
+
     test('handles CRLF, blank lines, and unknown hash directives', () {
       const m3u =
           '#EXTM3U\r\n'

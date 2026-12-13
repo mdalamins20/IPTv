@@ -18,6 +18,10 @@ const kLivePlaylistSources = <RemotePlaylistSource>[
     url: 'https://iptv-org.github.io/iptv/languages/ben.m3u',
     groupOverride: 'Bengali',
   ),
+  RemotePlaylistSource(
+    url: 'https://iptv-org.github.io/iptv/countries/pk.m3u',
+    groupOverride: 'Pakistan',
+  ),
   RemotePlaylistSource(url: 'https://iptv-org.github.io/iptv/countries/in.m3u'),
 ];
 
@@ -83,6 +87,10 @@ String serializeM3u(List<Channel> channels) {
     final referer = ch.headers['Referer'];
     if (referer != null && referer.isNotEmpty) {
       buffer.writeln('#EXTVLCOPT:http-referrer=$referer');
+    }
+    final origin = ch.headers['Origin'];
+    if (origin != null && origin.isNotEmpty) {
+      buffer.writeln('#EXTVLCOPT:http-origin=$origin');
     }
     buffer.writeln(ch.url);
   }

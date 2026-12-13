@@ -111,29 +111,46 @@ https://example.com/mystery.m3u8
       final initial = await repo.load();
       expect(initial.channels.first.name, 'Bundled TV');
 
-      // Live update merges successful sources and populates disk cache.
+      // Live update merges successful sources and preserves custom bundled channels.
       final updated = await repo.fetchLiveUpdate();
       expect(updated, isNotNull);
-      expect(updated!.channels, hasLength(2));
+      expect(updated!.channels, hasLength(3));
       expect(updated.channels[0].group, 'Bangladesh');
       expect(updated.channels[1].group, 'Bengali');
+      expect(updated.channels[2].name, 'Bundled TV');
       expect(cache.stored, isNotNull);
 
       // Subsequent cold load reads cached live playlist immediately.
       final fromCache = await repo.load();
-      expect(fromCache.channels, hasLength(2));
+      expect(fromCache.channels, hasLength(3));
       expect(fromCache.channels.first.name, 'NTV Live');
     });
 
-    test(
-      'bundled Bangladesh-India channels.m3u loads 800+ unique channels',
-      () {
-        final raw = File('assets/playlists/channels.m3u').readAsStringSync();
-        final playlist = parsePlaylist(raw);
-        expect(playlist.channels.length, greaterThan(800));
-        final groupNames = playlist.groups.map((g) => g.name).toSet();
-        expect(groupNames, containsAll(['Bangladesh', 'Bengali', 'Hindi']));
-      },
-    );
+    test('bundled Bangladesh-Pakistan-India channels.m3u loads 950+ unique channels', () {
+      final raw = File('assets/playlists/channels.m3u').readAsStringSync();
+      final playlist = parsePlaylist(raw);
+      expect(playlist.channels.length, greaterThan(950));
+      final groupNames = playlist.groups.map((g) => g.name).toSet();
+      expect(
+        groupNames,
+        containsAll([
+          'Sports',
+          'Bangladesh',
+          'Bengali',
+          'Pakistan Drama',
+          'Pakistan',
+          'Hindi',
+        ]),
+      );
+      final tsports = playlist.channels.firstWhere(
+        (c) => c.name == 'T Sports (Official)',
+      );
+      expect(tsports.headers['Origin'], 'https://live.tsports.com');
+      expect(tsports.headers['Referer'], 'https://live.tsports.com/');
+      expect(
+        playlist.channels.any((c) => c.name.startsWith('Nagorik TV')),
+        isTrue,
+      );
+    });
   });
 }

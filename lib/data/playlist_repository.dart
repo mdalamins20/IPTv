@@ -77,6 +77,15 @@ class PlaylistRepository {
       final valid = [for (final item in fetched) ?item];
       if (valid.isEmpty) return null;
 
+      // Keep custom bundled channels (e.g. T Sports, Nagorik TV, Pakistan
+      // Drama) alongside refreshed live sources, deduplicated by stream URL.
+      try {
+        final bundledRaw = await _bundle.loadString(assetPath);
+        if (bundledRaw.trim().isNotEmpty) {
+          valid.add(RawPlaylistSource(raw: bundledRaw));
+        }
+      } catch (_) {}
+
       final result = await _mergeInIsolate(valid);
       if (result.data.channels.isEmpty) return null;
 

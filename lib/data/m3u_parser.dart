@@ -127,6 +127,8 @@ List<Channel> parseM3u(String raw) {
               (headers ??= <String, String>{})['User-Agent'] = val;
             } else if (key == 'http-referrer') {
               (headers ??= <String, String>{})['Referer'] = val;
+            } else if (key == 'http-origin') {
+              (headers ??= <String, String>{})['Origin'] = val;
             }
           }
         }
@@ -134,7 +136,27 @@ List<Channel> parseM3u(String raw) {
       continue;
     }
 
-    final url = raw.substring(lineStart, lineEnd);
+    final rawUrl = raw.substring(lineStart, lineEnd);
+    var url = rawUrl;
+    final pipe = rawUrl.indexOf('|');
+    if (pipe > 0) {
+      url = rawUrl.substring(0, pipe).trim();
+      final paramPart = rawUrl.substring(pipe + 1);
+      for (final pair in paramPart.split('&')) {
+        final eq = pair.indexOf('=');
+        if (eq <= 0) continue;
+        final k = pair.substring(0, eq).trim().toLowerCase();
+        final v = pair.substring(eq + 1).trim();
+        if (v.isEmpty) continue;
+        if (k == 'user-agent') {
+          (headers ??= <String, String>{})['User-Agent'] = v;
+        } else if (k == 'referer' || k == 'referrer') {
+          (headers ??= <String, String>{})['Referer'] = v;
+        } else if (k == 'origin') {
+          (headers ??= <String, String>{})['Origin'] = v;
+        }
+      }
+    }
     final name = title.isNotEmpty
         ? title
         : (tvgName.isNotEmpty ? tvgName : url);

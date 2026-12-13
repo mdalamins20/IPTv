@@ -91,7 +91,7 @@ abstract final class AppStrings {
   static const dataSection = 'Data';
   static const refreshPlaylist = 'Refresh playlist';
   static const refreshPlaylistSubtitle =
-      'Update Bangladesh, India, and Bengali channels from live sources.';
+      'Update Bangladesh, Pakistan, India, and Bengali channels from live sources.';
   static const refreshingPlaylist = 'Updating…';
   static const playlistUpdated = 'Playlist updated';
   static const playlistUpdateFailed =
