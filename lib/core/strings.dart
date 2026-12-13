@@ -60,6 +60,24 @@ abstract final class AppStrings {
   static const qualityAuto = 'Auto';
   static const audioTrack = 'Audio';
   static const playerSettings = 'Quality & display';
+  static const pipMode = 'Picture-in-Picture';
+  static const exitPip = 'Exit Picture-in-Picture';
+  static const pipCue = 'Release for PiP';
+  static const aspectRatio = 'Aspect ratio';
+  static const aspectContain = 'Contain';
+  static const aspectCover = 'Fill';
+  static const aspect16x9 = '16:9';
+  static const aspect4x3 = '4:3';
+  static const aspectStretch = 'Stretch';
+  static const remoteControl = 'Remote';
+  static const remoteTune = 'Tune';
+  static const remoteBackspace = 'Backspace';
+  static const remoteChUp = 'Channel up';
+  static const remoteChDown = 'Channel down';
+  static const remoteVolUp = 'Volume up';
+  static const remoteVolDown = 'Volume down';
+  static const remoteNoMatch = 'No channel with that number';
+  static const keyboardShortcuts = 'Keyboard shortcuts';
   static const channelNotFoundTitle = 'Channel not found';
   static const channelNotFoundBody =
       'This channel is not in the current playlist.';

@@ -35,6 +35,13 @@ class PlayerShortcutCallbacks {
     required this.onToggleMute,
     required this.onVolumeDown,
     required this.onVolumeUp,
+    required this.onTogglePip,
+    required this.onCycleAspect,
+    required this.onOpenRemote,
+    required this.onToggleChannels,
+    required this.onOpenSubtitles,
+    required this.onOpenQuality,
+    required this.onShowShortcuts,
   });
 
   final ValueChanged<String> onDigit;
@@ -46,6 +53,13 @@ class PlayerShortcutCallbacks {
   final VoidCallback onToggleMute;
   final VoidCallback onVolumeDown;
   final VoidCallback onVolumeUp;
+  final VoidCallback onTogglePip;
+  final VoidCallback onCycleAspect;
+  final VoidCallback onOpenRemote;
+  final VoidCallback onToggleChannels;
+  final VoidCallback onOpenSubtitles;
+  final VoidCallback onOpenQuality;
+  final VoidCallback onShowShortcuts;
 }
 
 KeyEventResult handlePlayerKeyEvent(
@@ -92,6 +106,34 @@ KeyEventResult handlePlayerKeyEvent(
   }
   if (key == LogicalKeyboardKey.arrowRight) {
     callbacks.onVolumeUp();
+    return KeyEventResult.handled;
+  }
+  if (key == LogicalKeyboardKey.keyP) {
+    callbacks.onTogglePip();
+    return KeyEventResult.handled;
+  }
+  if (key == LogicalKeyboardKey.keyA) {
+    callbacks.onCycleAspect();
+    return KeyEventResult.handled;
+  }
+  if (key == LogicalKeyboardKey.keyR) {
+    callbacks.onOpenRemote();
+    return KeyEventResult.handled;
+  }
+  if (key == LogicalKeyboardKey.keyC) {
+    callbacks.onToggleChannels();
+    return KeyEventResult.handled;
+  }
+  if (key == LogicalKeyboardKey.keyS) {
+    callbacks.onOpenSubtitles();
+    return KeyEventResult.handled;
+  }
+  if (key == LogicalKeyboardKey.keyQ) {
+    callbacks.onOpenQuality();
+    return KeyEventResult.handled;
+  }
+  if (key == LogicalKeyboardKey.keyH || key == LogicalKeyboardKey.question) {
+    callbacks.onShowShortcuts();
     return KeyEventResult.handled;
   }
 

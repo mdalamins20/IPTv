@@ -58,6 +58,18 @@ class _ChannelsScreenState extends ConsumerState<ChannelsScreen> {
     _searchFocusNode.requestFocus();
   }
 
+  Future<void> _refreshChannels() async {
+    final ok = await ref.read(playlistProvider.notifier).refreshLive();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          ok ? AppStrings.playlistUpdated : AppStrings.playlistUpdateFailed,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final playlistAsync = ref.watch(playlistProvider);
@@ -143,40 +155,59 @@ class _ChannelsScreenState extends ConsumerState<ChannelsScreen> {
             },
           ),
         Expanded(
-          child: filtered.isEmpty
-              ? _buildEmptyState(query)
-              : CustomScrollView(
-                  controller: _scrollController,
-                  slivers: [
-                    if (showContinue)
-                      SliverToBoxAdapter(
-                        child: ContinueWatchingRow(
-                          channels: recents,
-                          onSelect: _openChannel,
+          child: RefreshIndicator(
+            color: Theme.of(context).colorScheme.primary,
+            backgroundColor: Theme.of(context).colorScheme.surface,
+            onRefresh: _refreshChannels,
+            child: filtered.isEmpty
+                ? LayoutBuilder(
+                    builder: (context, constraints) => SingleChildScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: constraints.maxHeight,
                         ),
-                      ),
-                    SliverPadding(
-                      padding: const EdgeInsets.all(Spacing.lg),
-                      sliver: SliverGrid(
-                        gridDelegate:
-                            const SliverGridDelegateWithMaxCrossAxisExtent(
-                              maxCrossAxisExtent: 200,
-                              mainAxisSpacing: Spacing.md,
-                              crossAxisSpacing: Spacing.md,
-                              childAspectRatio: 1.15,
-                            ),
-                        delegate: SliverChildBuilderDelegate((context, index) {
-                          final channel = filtered[index];
-                          return ChannelCardTile(
-                            key: ValueKey(channel.id),
-                            channel: channel,
-                            onTap: () => _openChannel(channel),
-                          );
-                        }, childCount: filtered.length),
+                        child: _buildEmptyState(query),
                       ),
                     ),
-                  ],
-                ),
+                  )
+                : CustomScrollView(
+                    controller: _scrollController,
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    slivers: [
+                      if (showContinue)
+                        SliverToBoxAdapter(
+                          child: ContinueWatchingRow(
+                            channels: recents,
+                            onSelect: _openChannel,
+                          ),
+                        ),
+                      SliverPadding(
+                        padding: const EdgeInsets.all(Spacing.lg),
+                        sliver: SliverGrid(
+                          gridDelegate:
+                              const SliverGridDelegateWithMaxCrossAxisExtent(
+                                maxCrossAxisExtent: 200,
+                                mainAxisSpacing: Spacing.md,
+                                crossAxisSpacing: Spacing.md,
+                                childAspectRatio: 1.15,
+                              ),
+                          delegate: SliverChildBuilderDelegate((
+                            context,
+                            index,
+                          ) {
+                            final channel = filtered[index];
+                            return ChannelCardTile(
+                              key: ValueKey(channel.id),
+                              channel: channel,
+                              onTap: () => _openChannel(channel),
+                            );
+                          }, childCount: filtered.length),
+                        ),
+                      ),
+                    ],
+                  ),
+          ),
         ),
       ],
     );

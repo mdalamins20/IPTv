@@ -5,6 +5,29 @@ import 'package:flutter/services.dart';
 
 const _platformChannel = MethodChannel('com.example.iptv/platform');
 
+void registerPipModeListener(ValueChanged<bool>? onChanged) {
+  if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+  if (onChanged == null) {
+    _platformChannel.setMethodCallHandler(null);
+    return;
+  }
+  _platformChannel.setMethodCallHandler((call) async {
+    if (call.method == 'pipModeChanged' && call.arguments is bool) {
+      onChanged(call.arguments as bool);
+    }
+  });
+}
+
+Future<bool> enterAndroidPipMode() async {
+  if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return false;
+  try {
+    final result = await _platformChannel.invokeMethod<bool>('enterPip');
+    return result ?? false;
+  } catch (_) {
+    return false;
+  }
+}
+
 Future<String?> getPrimaryAndroidAbi() async {
   if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return null;
   try {

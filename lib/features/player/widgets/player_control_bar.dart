@@ -47,6 +47,8 @@ class PlayerBottomBar extends StatelessWidget {
     final width = MediaQuery.sizeOf(context).width;
     final narrow = width < 520;
     final compact = width < 400;
+    final btnSize = compact ? 38.0 : 48.0;
+    final gap = compact ? Spacing.xs : Spacing.sm;
 
     return Padding(
       padding: EdgeInsets.symmetric(
@@ -88,15 +90,15 @@ class PlayerBottomBar extends StatelessWidget {
             icon: Icons.skip_previous,
             tooltip: AppStrings.previousChannel,
             onPressed: onPrevious,
-            size: compact ? 40 : 48,
+            size: btnSize,
           ),
           SizedBox(width: compact ? Spacing.xs : Spacing.md),
           CircleControlButton(
             icon: isPlaying ? Icons.pause : Icons.play_arrow,
             tooltip: isPlaying ? AppStrings.pause : AppStrings.play,
             onPressed: onPlayPause,
-            size: compact ? 48 : 56,
-            iconSize: compact ? 26 : 30,
+            size: compact ? 46 : 56,
+            iconSize: compact ? 24 : 30,
             primary: true,
           ),
           SizedBox(width: compact ? Spacing.xs : Spacing.md),
@@ -104,39 +106,38 @@ class PlayerBottomBar extends StatelessWidget {
             icon: Icons.skip_next,
             tooltip: AppStrings.nextChannel,
             onPressed: onNext,
-            size: compact ? 40 : 48,
+            size: btnSize,
           ),
           const Spacer(),
           CircleControlButton(
             icon: subtitlesEnabled ? Icons.subtitles : Icons.subtitles_outlined,
             tooltip: AppStrings.subtitles,
             onPressed: onOpenSubtitles,
-            size: compact ? 40 : 48,
+            size: btnSize,
           ),
-          SizedBox(width: compact ? Spacing.xs : Spacing.sm),
+          SizedBox(width: gap),
           CircleControlButton(
             icon: Icons.tune,
             tooltip: AppStrings.playerSettings,
             onPressed: onOpenQualitySettings,
-            size: compact ? 40 : 48,
+            size: btnSize,
           ),
-          SizedBox(width: compact ? Spacing.xs : Spacing.sm),
-          if (isDesktop) ...[
-            CircleControlButton(
-              icon: isFullscreen ? Icons.fullscreen_exit : Icons.fullscreen,
-              tooltip: isFullscreen
-                  ? AppStrings.exitFullscreen
-                  : AppStrings.enterFullscreen,
-              onPressed: onToggleFullscreen,
-            ),
-            const SizedBox(width: Spacing.sm),
-          ],
+          SizedBox(width: gap),
+          CircleControlButton(
+            icon: isFullscreen ? Icons.fullscreen_exit : Icons.fullscreen,
+            tooltip: isFullscreen
+                ? AppStrings.exitFullscreen
+                : AppStrings.enterFullscreen,
+            onPressed: onToggleFullscreen,
+            size: btnSize,
+          ),
+          SizedBox(width: gap),
           if (narrow)
             CircleControlButton(
               icon: Icons.list,
               tooltip: AppStrings.channelsPanel,
               onPressed: onOpenChannels,
-              size: compact ? 40 : 48,
+              size: btnSize,
             )
           else
             OutlinedButton.icon(

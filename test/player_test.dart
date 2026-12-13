@@ -12,7 +12,7 @@ import 'package:iptv/data/playlist_repository.dart';
 import 'package:iptv/data/prefs_repository.dart';
 import 'package:iptv/features/player/player_controller.dart';
 import 'package:iptv/features/player/player_screen.dart';
-import 'package:media_kit/media_kit.dart';
+import 'package:media_kit/media_kit.dart' hide PlayerState;
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -371,5 +371,103 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
       expect(engine.selectedVideoTrack?.id, 'v2');
     });
+
+    testWidgets(
+      'supports aspect contain cycle, channel remote, shortcuts, fullscreen button, and swipe-down PiP',
+      (tester) async {
+        SharedPreferences.setMockInitialValues({});
+        final prefs = await SharedPreferences.getInstance();
+        final engine = _FakePlayerEngine();
+        var pipCalls = 0;
+
+        const platformChannel = MethodChannel('com.example.iptv/platform');
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+            .setMockMethodCallHandler(platformChannel, (call) async {
+              if (call.method == 'enterPip') {
+                pipCalls++;
+                return true;
+              }
+              return null;
+            });
+        addTearDown(() {
+          TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
+              .setMockMethodCallHandler(platformChannel, null);
+        });
+
+        tester.view.physicalSize = const Size(1200, 760);
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.resetPhysicalSize);
+        addTearDown(tester.view.resetDevicePixelRatio);
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              sharedPreferencesProvider.overrideWithValue(prefs),
+              playlistRepositoryProvider.overrideWithValue(
+                _FixedPlaylistRepository(_testChannels),
+              ),
+              playerEngineProvider.overrideWithValue(engine),
+            ],
+            child: MaterialApp(
+              theme: buildTheme(darkScheme),
+              home: const PlayerScreen(channelId: 'ch-1'),
+            ),
+          ),
+        );
+        await tester.pump();
+        await tester.pump();
+
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(PlayerScreen)),
+        );
+        expect(
+          container.read(playerControllerProvider).aspectMode,
+          VideoAspectMode.contain,
+        );
+        expect(
+          container.read(playerControllerProvider).aspectMode.boxFit,
+          BoxFit.contain,
+        );
+
+        // Fullscreen button is visible even on Android (defaultTargetPlatform).
+        expect(find.byTooltip(AppStrings.exitFullscreen), findsOneWidget);
+
+        // Press A to cycle aspect ratio -> Fill (cover).
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyA);
+        await tester.pump();
+        expect(
+          container.read(playerControllerProvider).aspectMode,
+          VideoAspectMode.cover,
+        );
+        expect(find.text(AppStrings.aspectCover), findsOneWidget);
+
+        // Press R to open Channel Remote and tune channel 2.
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyR);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.text(AppStrings.remoteControl), findsOneWidget);
+        await tester.tap(find.text('2'));
+        await tester.pump();
+        expect(find.text('Sports Two'), findsOneWidget);
+        await tester.tap(find.text(AppStrings.remoteTune));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(engine.opened.last.url, 'https://example.com/2.m3u8');
+
+        // Press H to open Keyboard Shortcuts dialog.
+        await tester.sendKeyEvent(LogicalKeyboardKey.keyH);
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+        expect(find.text(AppStrings.keyboardShortcuts), findsOneWidget);
+        await tester.tap(find.text(AppStrings.close));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 300));
+
+        // Swipe down in center of player activates PiP.
+        await tester.dragFrom(const Offset(600, 220), const Offset(0, 140));
+        await tester.pump();
+        expect(pipCalls, 1);
+      },
+    );
   });
 }

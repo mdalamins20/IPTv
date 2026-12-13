@@ -112,6 +112,12 @@ class PlayerControllerNotifier extends Notifier<PlayerState> {
     await setNativeScreenBrightness(clamped);
   }
 
+  VideoAspectMode cycleAspectMode() {
+    final next = state.aspectMode.next;
+    state = state.copyWith(aspectMode: next);
+    return next;
+  }
+
   Future<void> selectVideoTrack(VideoTrack track) async {
     state = state.copyWith(activeVideoTrack: track);
     await _engine.setVideoTrack(track);

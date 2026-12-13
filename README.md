@@ -68,8 +68,15 @@ Supported features:
 | Shortcut | Action |
 | --- | --- |
 | `Space` | Play / Pause |
-| `F` or Double-click | Toggle fullscreen (desktop) |
-| `Esc` | Exit fullscreen, close channel panel, or go back |
+| `F` or Double-click | Toggle fullscreen |
+| `P` or Swipe down (center) | Toggle Picture-in-Picture (PiP) |
+| `A` | Cycle aspect ratio (`Contain`, `Fill`, `16:9`, `4:3`, `Stretch`) |
+| `R` | Open on-screen Channel Remote |
+| `C` | Toggle channel list |
+| `S` | Subtitles |
+| `Q` | Video quality & brightness |
+| `H` / `?` | Show keyboard shortcuts |
+| `Esc` | Exit PiP, exit fullscreen, close channel panel, or go back |
 | `↑` / `PageUp` | Previous channel |
 | `↓` / `PageDown` | Next channel |
 | `M` | Mute / Unmute |

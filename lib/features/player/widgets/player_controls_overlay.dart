@@ -4,6 +4,7 @@ import '../../../core/strings.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/widgets/tally_dot.dart';
 import '../../../data/channel.dart';
+import '../player_state.dart';
 import 'player_control_bar.dart';
 
 class PlayerControlsOverlay extends StatelessWidget {
@@ -17,7 +18,12 @@ class PlayerControlsOverlay extends StatelessWidget {
     required this.isFullscreen,
     required this.isDesktop,
     required this.subtitlesEnabled,
+    required this.aspectMode,
     required this.onBack,
+    required this.onOpenRemote,
+    required this.onCycleAspect,
+    required this.onTogglePip,
+    required this.onShowShortcuts,
     required this.onPrevious,
     required this.onPlayPause,
     required this.onNext,
@@ -37,7 +43,12 @@ class PlayerControlsOverlay extends StatelessWidget {
   final bool isFullscreen;
   final bool isDesktop;
   final bool subtitlesEnabled;
+  final VideoAspectMode aspectMode;
   final VoidCallback onBack;
+  final VoidCallback onOpenRemote;
+  final VoidCallback onCycleAspect;
+  final VoidCallback onTogglePip;
+  final VoidCallback onShowShortcuts;
   final VoidCallback onPrevious;
   final VoidCallback onPlayPause;
   final VoidCallback onNext;
@@ -104,7 +115,16 @@ class PlayerControlsOverlay extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    _TopBar(channel: channel, onBack: onBack),
+                    _TopBar(
+                      channel: channel,
+                      aspectMode: aspectMode,
+                      isDesktop: isDesktop,
+                      onBack: onBack,
+                      onOpenRemote: onOpenRemote,
+                      onCycleAspect: onCycleAspect,
+                      onTogglePip: onTogglePip,
+                      onShowShortcuts: onShowShortcuts,
+                    ),
                     PlayerBottomBar(
                       isPlaying: isPlaying,
                       volume: volume,
@@ -134,18 +154,36 @@ class PlayerControlsOverlay extends StatelessWidget {
 }
 
 class _TopBar extends StatelessWidget {
-  const _TopBar({required this.channel, required this.onBack});
+  const _TopBar({
+    required this.channel,
+    required this.aspectMode,
+    required this.isDesktop,
+    required this.onBack,
+    required this.onOpenRemote,
+    required this.onCycleAspect,
+    required this.onTogglePip,
+    required this.onShowShortcuts,
+  });
 
   final Channel channel;
+  final VideoAspectMode aspectMode;
+  final bool isDesktop;
   final VoidCallback onBack;
+  final VoidCallback onOpenRemote;
+  final VoidCallback onCycleAspect;
+  final VoidCallback onTogglePip;
+  final VoidCallback onShowShortcuts;
 
   @override
   Widget build(BuildContext context) {
     final t = Theme.of(context).textTheme;
+    final compact = MediaQuery.sizeOf(context).width < 420;
+    final btnSize = compact ? 38.0 : 48.0;
+    final gap = compact ? Spacing.xs : Spacing.sm;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(
-        horizontal: Spacing.lg,
+      padding: EdgeInsets.symmetric(
+        horizontal: compact ? Spacing.sm : Spacing.lg,
         vertical: Spacing.md,
       ),
       child: Row(
@@ -154,8 +192,9 @@ class _TopBar extends StatelessWidget {
             icon: Icons.arrow_back,
             tooltip: AppStrings.back,
             onPressed: onBack,
+            size: btnSize,
           ),
-          const SizedBox(width: Spacing.md),
+          SizedBox(width: compact ? Spacing.sm : Spacing.md),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -196,6 +235,36 @@ class _TopBar extends StatelessWidget {
               ],
             ),
           ),
+          SizedBox(width: gap),
+          CircleControlButton(
+            icon: Icons.dialpad,
+            tooltip: AppStrings.remoteControl,
+            onPressed: onOpenRemote,
+            size: btnSize,
+          ),
+          SizedBox(width: gap),
+          CircleControlButton(
+            icon: Icons.aspect_ratio,
+            tooltip: '${AppStrings.aspectRatio}: ${aspectMode.label}',
+            onPressed: onCycleAspect,
+            size: btnSize,
+          ),
+          SizedBox(width: gap),
+          CircleControlButton(
+            icon: Icons.picture_in_picture_alt_outlined,
+            tooltip: AppStrings.pipMode,
+            onPressed: onTogglePip,
+            size: btnSize,
+          ),
+          if (isDesktop) ...[
+            SizedBox(width: gap),
+            CircleControlButton(
+              icon: Icons.keyboard_outlined,
+              tooltip: AppStrings.keyboardShortcuts,
+              onPressed: onShowShortcuts,
+              size: btnSize,
+            ),
+          ],
         ],
       ),
     );

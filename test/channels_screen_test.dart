@@ -15,9 +15,16 @@ class _ListPlaylistRepository extends PlaylistRepository {
   _ListPlaylistRepository(this.channels);
 
   final List<Channel> channels;
+  int liveRefreshCalls = 0;
 
   @override
   Future<PlaylistData> load() async => PlaylistData.fromChannels(channels);
+
+  @override
+  Future<PlaylistData?> fetchLiveUpdate() async {
+    liveRefreshCalls++;
+    return PlaylistData.fromChannels(channels);
+  }
 }
 
 List<Channel> _sampleChannels() => const [
@@ -221,6 +228,37 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('supports swipe-down pull-to-refresh on channels grid', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      final prefs = await SharedPreferences.getInstance();
+      final repo = _ListPlaylistRepository(_sampleChannels());
+
+      tester.view.physicalSize = const Size(420, 840);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            playlistRepositoryProvider.overrideWithValue(repo),
+          ],
+          child: const IptvApp(),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(RefreshIndicator), findsOneWidget);
+      await tester.drag(find.byType(CustomScrollView), const Offset(0, 320));
+      await tester.pumpAndSettle();
+
+      expect(repo.liveRefreshCalls, 1);
+      expect(find.text(AppStrings.playlistUpdated), findsOneWidget);
     });
   });
 }
