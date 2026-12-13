@@ -24,10 +24,13 @@ Future<PlaylistData> _parseInIsolate(String raw) {
 
 Future<({PlaylistData data, String serialized})> _mergeInIsolate(
   List<RawPlaylistSource> sources,
+  String bundleTag,
 ) {
   return Isolate.run(() {
     final data = mergeM3uSources(sources);
-    final serialized = data.channels.isEmpty ? '' : serializeM3u(data.channels);
+    final serialized = data.channels.isEmpty
+        ? ''
+        : '#IPTV-BUNDLE:$bundleTag\n${serializeM3u(data.channels)}';
     return (data: data, serialized: serialized);
   });
 }
@@ -50,21 +53,24 @@ class PlaylistRepository {
   final List<RemotePlaylistSource> liveSources;
   final bool enableLiveSync;
 
-  /// Loads cached auto-updated playlist if available, else bundled asset.
+  /// Loads cached auto-updated playlist if it matches the current bundled
+  /// playlist revision; otherwise loads the updated bundled asset immediately.
   Future<PlaylistData> load() async {
+    final bundledRaw = await _bundle.loadString(assetPath);
     if (enableLiveSync) {
       final cached = await _cache.read();
-      if (cached != null) {
+      final expectedTag = '#IPTV-BUNDLE:${fnv1a(bundledRaw)}';
+      if (cached != null && cached.startsWith(expectedTag)) {
         final parsed = await _parseInIsolate(cached);
         if (parsed.channels.isNotEmpty) return parsed;
       }
     }
-    final raw = await _bundle.loadString(assetPath);
-    return _parseInIsolate(raw);
+    return _parseInIsolate(bundledRaw);
   }
 
-  /// Fetches live iptv-org playlists in parallel, merges, deduplicates, and
-  /// caches the updated list locally. Returns null when offline or failed.
+  /// Fetches live iptv-org playlists in parallel, merges them with the bundled
+  /// playlist (preserving curated channels like T Sports, Nagorik TV, and
+  /// Pakistan Drama at top priority), and caches locally.
   Future<PlaylistData?> fetchLiveUpdate() async {
     if (liveSources.isEmpty) return null;
     final ownsClient = httpClient == null;
@@ -74,19 +80,21 @@ class PlaylistRepository {
       final fetched = await Future.wait<RawPlaylistSource?>(
         liveSources.map((src) => _fetchSource(client, src)),
       );
-      final valid = [for (final item in fetched) ?item];
-      if (valid.isEmpty) return null;
+      final liveValid = [for (final item in fetched) ?item];
+      if (liveValid.isEmpty) return null;
 
-      // Keep custom bundled channels (e.g. T Sports, Nagorik TV, Pakistan
-      // Drama) alongside refreshed live sources, deduplicated by stream URL.
+      final sources = <RawPlaylistSource>[];
+      var bundleTag = 'none';
       try {
         final bundledRaw = await _bundle.loadString(assetPath);
         if (bundledRaw.trim().isNotEmpty) {
-          valid.add(RawPlaylistSource(raw: bundledRaw));
+          bundleTag = fnv1a(bundledRaw);
+          sources.add(RawPlaylistSource(raw: bundledRaw));
         }
       } catch (_) {}
+      sources.addAll(liveValid);
 
-      final result = await _mergeInIsolate(valid);
+      final result = await _mergeInIsolate(sources, bundleTag);
       if (result.data.channels.isEmpty) return null;
 
       await _cache.write(result.serialized);

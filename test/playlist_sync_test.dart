@@ -111,19 +111,21 @@ https://example.com/mystery.m3u8
       final initial = await repo.load();
       expect(initial.channels.first.name, 'Bundled TV');
 
-      // Live update merges successful sources and preserves custom bundled channels.
+      // Live update keeps curated bundled channels first and merges new live feeds.
       final updated = await repo.fetchLiveUpdate();
       expect(updated, isNotNull);
       expect(updated!.channels, hasLength(3));
-      expect(updated.channels[0].group, 'Bangladesh');
-      expect(updated.channels[1].group, 'Bengali');
-      expect(updated.channels[2].name, 'Bundled TV');
+      expect(updated.channels[0].name, 'Bundled TV');
+      expect(updated.channels[1].group, 'Bangladesh');
+      expect(updated.channels[1].name, 'NTV Live');
+      expect(updated.channels[2].group, 'Bengali');
       expect(cache.stored, isNotNull);
 
-      // Subsequent cold load reads cached live playlist immediately.
+      // Subsequent cold load reads cached merged playlist immediately.
       final fromCache = await repo.load();
       expect(fromCache.channels, hasLength(3));
-      expect(fromCache.channels.first.name, 'NTV Live');
+      expect(fromCache.channels[0].name, 'Bundled TV');
+      expect(fromCache.channels[1].name, 'NTV Live');
     });
 
     test('bundled Bangladesh-Pakistan-India channels.m3u loads 950+ unique channels', () {
